@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Алхимия разбора — Интерактивная библиотека книг</title>
+  <meta name="description" content="Интерактивные пересказы книг с иллюстрациями, эффектом Кена Бёрнса и видеоразборами Shorts." />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="canonical" href="https://alchemy-razbor.github.io/" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f19'/%3E%3Cpath d='M38 14a18 18 0 1 0 12 31.3A15 15 0 0 1 38 14z' fill='%23e8b86d'/%3E%3C/svg%3E" />
+
+  <!-- Open Graph / Telegram / VK link preview -->
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="Алхимия разбора" />
+  <meta property="og:title" content="Алхимия разбора — Интерактивная библиотека книг" />
+  <meta property="og:description" content="Выбирайте книгу и слушайте интерактивные пересказы с иллюстрациями и видеоразборами Shorts. Прогресс сохраняется автоматически." />
+  <meta property="og:url" content="https://alchemy-razbor.github.io/" />
+  <meta property="og:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Алхимия разбора — Интерактивная библиотека книг" />
+  <meta name="twitter:description" content="Интерактивные пересказы книг с иллюстрациями и Shorts." />
+  <meta name="twitter:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
+
+  <!-- Official Telegram Mini App SDK (safe no-op outside Telegram) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-elev: #121826;
+      --bg-card: #172033;
+      --bg-card-hover: #1e2942;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(232, 184, 109, 0.42);
+      --text: #eef2f8;
+      --text-muted: #93a3bc;
+      --text-dim: #64748b;
+      --accent: #e8b86d;
+      --accent-soft: rgba(232, 184, 109, 0.15);
+      --accent-hover: #f3ca84;
+      --success: #4ade80;
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      --max-w: 940px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 50% -10%, #18233a 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 12px 14px calc(34px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* ================= VIEW 1: LIBRARY (BOOK SHELF) ================= */
+    .library-header {
+      padding: 16px 18px;
+      background: linear-gradient(145deg, rgba(23, 32, 51, 0.94), rgba(14, 20, 34, 0.94));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .library-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .library-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .library-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .library-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+    .library-count-pill {
+      padding: 6px 12px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .books-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .book-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .book-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .book-card.coming-soon {
+      opacity: 0.7;
+    }
+    .book-card-cover-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #070b14;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    .book-card-cover {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s ease;
+    }
+    .book-card:hover .book-card-cover {
+      transform: scale(1.03);
+    }
+    .book-card-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(8, 12, 22, 0.84);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+    .book-card-body {
+      padding: 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+    }
+    .book-card-author {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .book-card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .book-card-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .book-card-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .stat-chip {
+      padding: 4px 9px;
+      border-radius: 99px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .book-card-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: rgba(232, 184, 109, 0.08);
+      border: 1px solid rgba(232, 184, 109, 0.25);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .book-card-progress-bar {
+      width: 100%;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .book-card-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #d89b44, var(--accent));
+      border-radius: 99px;
+    }
+    .book-card-cta {
+      margin-top: auto;
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), #d79c44);
+      color: #14110b;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: filter 0.15s;
+    }
+    .book-card-cta:hover { filter: brightness(1.07); }
+    .book-card-cta:disabled {
+      background: var(--bg-card);
+      color: var(--text-dim);
+      border: 1px solid var(--border);
+      cursor: not-allowed;
+      filter: none;
+    }
+
+    /* ================= VIEW 2: BOOK PLAYER ================= */
+    .topbar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 14px;
+      background: rgba(18, 24, 38, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    .topbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+    .btn-toc {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn-toc:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+    .btn-back-lib {
+      background: var(--accent-soft);
+      border-color: var(--border-strong);
+      color: var(--accent);
+    }
+    .book-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.25;
+      min-width: 0;
+    }
+    .chapter-subtitle {
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.35;
+      color: var(--text-muted);
+      white-space: normal;
+      overflow-wrap: anywhere;
+      padding-top: 6px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .progress-pill {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .progress-stats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .progress-stats strong { color: var(--accent); font-weight: 600; }
+    .book-progress-track {
+      width: 110px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .book-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #f5d496);
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .btn-icon-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+    .btn-icon-sm:hover {
+      color: var(--text);
+      background: var(--bg-card-hover);
+      border-color: var(--border-strong);
+    }
+    .in-telegram #btnLocalFiles { display: none; }
+
+    /* Resume & mode banners */
+    .resume-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(232, 184, 109, 0.14), rgba(18, 24, 38, 0.95));
+      border: 1px solid var(--border-strong);
+      font-size: 13px;
+    }
+    .resume-banner.visible { display: flex; }
+    .resume-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-primary-sm {
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #14110b;
+      font-weight: 700;
+      font-size: 12.5px;
+    }
+    .btn-primary-sm:hover { background: var(--accent-hover); }
+    .btn-ghost-sm {
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+    .btn-ghost-sm:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
+
+    /* CLEAN 16:9 Stage with Ken Burns */
+    .stage-wrapper {
+      width: 100%;
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: #05070d;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .stage-16x9 {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #05070d;
+      overflow: hidden;
+      user-select: none;
+    }
+    .slide-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #05070d;
+      opacity: 0;
+      transition: opacity 0.65s ease;
+      pointer-events: none;
+      will-change: transform, opacity;
+      transform-origin: center center;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+      animation-play-state: paused;
+    }
+    .stage-16x9.is-playing .slide-img {
+      animation-play-state: running;
+    }
+    .slide-img.active { opacity: 1; }
+    @keyframes kb-0 {
+      from { transform: scale(1.0) translate3d(0%, 0%, 0); }
+      to   { transform: scale(1.08) translate3d(-2%, -1.2%, 0); }
+    }
+    @keyframes kb-1 {
+      from { transform: scale(1.08) translate3d(-2%, 1%, 0); }
+      to   { transform: scale(1.0) translate3d(0%, 0%, 0); }
+    }
+    @keyframes kb-2 {
+      from { transform: scale(1.0) translate3d(0%, 0%, 0); }
+      to   { transform: scale(1.08) translate3d(2%, -1.2%, 0); }
+    }
+    @keyframes kb-3 {
+      from { transform: scale(1.08) translate3d(2%, 1%, 0); }
+      to   { transform: scale(1.0) translate3d(0%, 0%, 0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide-img { animation: none !important; transition: opacity 0.3s ease; }
+    }
+    .stage-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-muted);
+      font-size: 14px;
+      pointer-events: none;
+    }
+
+    /* Playback controls */
+    .controls-panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .slide-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .slide-caption { line-height: 1.35; white-space: normal; min-width: 0; }
+    .slide-counter { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-dim); }
+    .timeline-row { display: flex; align-items: center; gap: 10px; }
+    .time-label { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-muted); min-width: 42px; text-align: center; }
+    .timeline-track-wrap { position: relative; flex: 1; height: 26px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    .timeline-track { position: relative; width: 100%; height: 6px; border-radius: 99px; background: rgba(148, 163, 184, 0.22); }
+    .timeline-buffered { position: absolute; top: 0; left: 0; bottom: 0; width: 0%; border-radius: 99px; background: rgba(148, 163, 184, 0.32); pointer-events: none; }
+    .timeline-fill { position: absolute; top: 0; left: 0; bottom: 0; width: 0%; border-radius: 99px; background: linear-gradient(90deg, #d89b44, var(--accent)); pointer-events: none; }
+    .timeline-thumb { position: absolute; top: 50%; left: 0%; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2.5px solid var(--accent); transform: translate(-50%, -50%); box-shadow: 0 2px 8px rgba(0,0,0,0.5); pointer-events: none; }
+    .timeline-markers { position: absolute; inset: 0; pointer-events: none; }
+    .q-marker { position: absolute; top: 50%; width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; border: 2px solid var(--bg-elev); transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer; transition: transform 0.15s; }
+    .q-marker.viewed { background: var(--success); }
+    .q-marker:hover { transform: translate(-50%, -50%) scale(1.35); }
+    .controls-buttons { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .controls-group { display: flex; align-items: center; gap: 6px; }
+    .btn-play { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: #14110b; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(232, 184, 109, 0.3); transition: transform 0.12s, background 0.15s; }
+    .btn-play:hover { background: var(--accent-hover); transform: scale(1.04); }
+    .btn-ctrl { height: 36px; padding: 0 11px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--border); font-size: 12.5px; font-weight: 500; display: inline-flex; align-items: center; gap: 5px; color: var(--text); }
+    .btn-ctrl:hover:not(:disabled) { background: var(--bg-card-hover); border-color: var(--border-strong); }
+    .btn-ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .speed-select { height: 36px; padding: 0 10px; border-radius: var(--radius-sm); background: var(--bg-card); border: 1px solid var(--border); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .volume-wrap { display: flex; align-items: center; gap: 6px; }
+    .volume-slider { width: 68px; accent-color: var(--accent); cursor: pointer; }
+
+    /* Dedicated Question Zone strictly below controls */
+    .question-zone {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .question-zone.has-active {
+      border-color: var(--border-strong);
+      box-shadow: 0 0 0 1px rgba(232, 184, 109, 0.16), 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    .question-idle { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
+    .question-card { display: none; flex-direction: column; gap: 10px; animation: cardSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+    .question-card.visible { display: flex; }
+    @keyframes cardSlideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .q-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .q-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--accent); background: var(--accent-soft); padding: 4px 9px; border-radius: 99px; }
+    .q-timer-wrap { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .q-dismiss { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); background: rgba(255,255,255,0.06); }
+    .q-card-body { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+    .q-text-block { flex: 1; min-width: 220px; cursor: pointer; }
+    .q-title { font-size: 16px; font-weight: 700; line-height: 1.35; color: var(--text); }
+    .q-anchor { margin-top: 4px; font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+    .btn-open-short { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 10px; background: linear-gradient(135deg, var(--accent), #d79c44); color: #14110b; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+    .q-countdown-track { width: 100%; height: 3px; border-radius: 99px; background: rgba(148, 163, 184, 0.16); overflow: hidden; }
+    .q-countdown-bar { height: 100%; width: 100%; background: var(--accent); transition: width 0.1s linear; }
+
+    .chapter-questions-strip { display: flex; flex-direction: column; gap: 7px; align-items: stretch; }
+    .question-zone.has-active .chapter-questions-strip { border-top: 1px solid var(--border); padding-top: 10px; }
+    .strip-label { font-size: 11.5px; color: var(--text-dim); margin-bottom: 1px; }
+    .q-pill { display: flex; align-items: flex-start; gap: 9px; width: 100%; text-align: left; padding: 9px 12px; border-radius: 10px; background: var(--bg-card); border: 1px solid var(--border); font-size: 13px; color: var(--text); transition: border-color 0.15s, background 0.15s; }
+    .q-pill:hover { border-color: var(--border-strong); color: #fff; background: var(--bg-card-hover); }
+    .q-pill.viewed { border-color: rgba(74, 222, 128, 0.35); color: #bbf7d0; }
+    .q-pill-time { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 700; font-size: 12px; flex-shrink: 0; line-height: 1.4; }
+    .q-pill-text { flex: 1; min-width: 0; white-space: normal; line-height: 1.4; overflow-wrap: anywhere; }
+
+    /* TOC Drawer */
+    .overlay-backdrop { position: fixed; inset: 0; background: rgba(3, 6, 14, 0.72); backdrop-filter: blur(4px); z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .overlay-backdrop.open { opacity: 1; pointer-events: auto; }
+    .toc-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(410px, 92vw); background: var(--bg-elev); border-right: 1px solid var(--border); z-index: 110; transform: translateX(-100%); transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); display: flex; flex-direction: column; }
+    .toc-drawer.open { transform: translateX(0); }
+    .toc-header { padding: 16px 16px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .toc-header h2 { margin: 0; font-size: 16px; font-family: Georgia, serif; }
+    .toc-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .toc-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+    .toc-item { width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; border: 1px solid transparent; }
+    .toc-item:hover { background: var(--bg-card); }
+    .toc-item.active { background: var(--accent-soft); border-color: var(--border-strong); }
+    .toc-item-title { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--text); }
+    .toc-item.active .toc-item-title { color: var(--accent); font-weight: 700; }
+    .toc-item-meta { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .toc-q-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
+    .toc-q-tag.all-viewed { background: rgba(74, 222, 128, 0.15); color: var(--success); }
+    .toc-footer { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+
+    /* Fullscreen Short Overlay */
+    .short-modal { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 200; display: none; padding: 0; background: #000; }
+    .short-modal.open { display: flex; }
+    .short-dialog { width: 100%; height: 100%; background: #000; display: flex; flex-direction: column; overflow: hidden; }
+    .short-header { padding: calc(10px + var(--tg-safe-area-inset-top, env(safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px)) 14px 10px; background: rgba(8, 12, 22, 0.94); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0; }
+    .short-header-text { min-width: 0; flex: 1; }
+    .short-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .short-title { font-size: 14px; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .short-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .short-player-area { position: relative; flex: 1; min-height: 0; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .short-player-area video, .short-player-area iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: #000; }
+    .short-no-video { padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
+    .short-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(8, 12, 22, 0.94); border-top: 1px solid var(--border); flex-shrink: 0; }
+    .short-footer-inner { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .btn-return { flex: 1; padding: 11px 16px; border-radius: 10px; background: var(--accent); color: #14110b; font-weight: 700; font-size: 13.5px; text-align: center; }
+    .btn-return:hover { background: var(--accent-hover); }
+    .in-telegram .short-header, .in-telegram .short-footer { display: none; }
+
+    @media (max-width: 640px) {
+      .app-shell { padding: 8px 8px calc(28px + env(safe-area-inset-bottom, 0px)); gap: 9px; }
+      .library-header { padding: 13px 14px; }
+      .library-title { font-size: 19px; }
+      .books-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 8px 10px; }
+      .book-title { font-size: 14px; }
+      .progress-pill { display: none; }
+      .controls-panel { padding: 10px 10px 12px; }
+      .volume-wrap { display: none; }
+      .btn-ctrl .hide-sm { display: none; }
+      .q-title { font-size: 14.5px; }
+      .btn-open-short { width: 100%; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <!-- ================= VIEW 1: LIBRARY (BOOK SELECTOR) ================= -->
+  <div id="libraryView" class="app-shell">
+    <header class="library-header">
+      <div class="library-brand">
+        <span class="library-eyebrow">Интерактивная библиотека</span>
+        <h1 id="libraryTitle" class="library-title">Алхимия разбора</h1>
+        <div id="librarySubtitle" class="library-subtitle">Выберите книгу, чтобы начать или продолжить прослушивание</div>
+      </div>
+      <span id="libraryCountPill" class="library-count-pill">Загрузка…</span>
+    </header>
+    <section id="booksGrid" class="books-grid" aria-label="Список книг"></section>
+  </div>
+
+  <!-- ================= VIEW 2: BOOK PLAYER ================= -->
+  <div id="playerView" class="app-shell hidden">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="topbar-left">
+          <button id="btnBackLibrary" class="btn-toc btn-back-lib" type="button" aria-label="К выбору книг">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Книги</span>
+          </button>
+          <button id="btnToc" class="btn-toc" type="button" aria-label="Открыть оглавление">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="15" y2="18"/></svg>
+            <span>Главы</span>
+          </button>
+          <div id="bookTitle" class="book-title">Загрузка…</div>
+        </div>
+        <div class="topbar-right">
+          <div class="progress-pill">
+            <div class="progress-stats">
+              <span id="chapterProgressText">Глава 1 / 27</span>
+              <span>·</span>
+              <span>Shorts: <strong id="shortsCountText">0/36</strong></span>
+            </div>
+            <div class="book-progress-track">
+              <div id="bookProgressFill" class="book-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="chapterSubtitle" class="chapter-subtitle">Загрузка…</div>
+    </header>
+
+    <div id="resumeBanner" class="resume-banner" role="region" aria-label="Восстановление прогресса">
+      <span id="resumeText">Сохранённая позиция</span>
+      <div class="resume-actions">
+        <button id="btnResumeYes" class="btn-primary-sm" type="button">Продолжить</button>
+        <button id="btnResumeRestart" class="btn-ghost-sm" type="button">Начать главу сначала</button>
+      </div>
+    </div>
+
+    <main class="stage-wrapper" aria-label="Экран слайдов 16:9">
+      <div class="stage-16x9" id="stage16x9">
+        <img id="slideLayerA" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
+        <img id="slideLayerB" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
+        <div id="stagePlaceholder" class="stage-placeholder">
+          <span>Подготовка иллюстрации…</span>
+        </div>
+      </div>
+    </main>
+
+    <section class="controls-panel" aria-label="Панель управления воспроизведением">
+      <div class="slide-meta-row">
+        <div id="slideCaption" class="slide-caption">—</div>
+        <div id="slideCounter" class="slide-counter">Слайд 1 / 20</div>
+      </div>
+
+      <div class="timeline-row">
+        <span id="timeCurrent" class="time-label">00:00</span>
+        <div id="timelineWrap" class="timeline-track-wrap" role="slider" tabindex="0" aria-label="Перемотка аудио" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="timeline-track">
+            <div id="timelineBuffered" class="timeline-buffered"></div>
+            <div id="timelineFill" class="timeline-fill"></div>
+            <div id="timelineMarkers" class="timeline-markers"></div>
+            <div id="timelineThumb" class="timeline-thumb"></div>
+          </div>
+        </div>
+        <span id="timeDuration" class="time-label">00:00</span>
+      </div>
+
+      <div class="controls-buttons">
+        <div class="controls-group">
+          <button id="btnPrevCh" class="btn-ctrl" type="button" title="Предыдущая глава">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            <span class="hide-sm">Назад</span>
+          </button>
+          <button id="btnBack10" class="btn-ctrl" type="button" title="Назад на 10 сек">−10с</button>
+          <button id="btnPlay" class="btn-play" type="button" aria-label="Воспроизвести / Пауза" title="Пробел">
+            <svg id="iconPlay" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="iconPause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+          </button>
+          <button id="btnFwd10" class="btn-ctrl" type="button" title="Вперёд на 10 сек">+10с</button>
+          <button id="btnNextCh" class="btn-ctrl" type="button" title="Следующая глава">
+            <span class="hide-sm">Вперёд</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6z"/></svg>
+          </button>
+        </div>
+
+        <div class="controls-group">
+          <div class="volume-wrap">
+            <button id="btnMute" class="btn-icon-sm" type="button" aria-label="Звук">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            </button>
+            <input id="volumeSlider" class="volume-slider" type="range" min="0" max="1" step="0.05" value="1" aria-label="Громкость" />
+          </div>
+          <select id="speedSelect" class="speed-select" aria-label="Скорость воспроизведения">
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="1.75">1.75×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section id="questionZone" class="question-zone" aria-label="Зона вопросов и Shorts" aria-live="polite">
+      <div id="questionIdle" class="question-idle hidden">
+        <span id="idleText">В этой главе нет дополнительных вопросов.</span>
+      </div>
+
+      <div id="questionCard" class="question-card">
+        <div class="q-card-top">
+          <span id="qBadge" class="q-badge">Вопрос · Short</span>
+          <div class="q-timer-wrap">
+            <span id="qTimerLabel">Скроется через 12 с</span>
+            <button id="btnDismissQ" class="q-dismiss" type="button" aria-label="Скрыть карточку">✕</button>
+          </div>
+        </div>
+        <div class="q-card-body">
+          <div class="q-text-block" id="qTextBlock">
+            <div id="qCardTitle" class="q-title"></div>
+            <div id="qCardAnchor" class="q-anchor"></div>
+          </div>
+          <button id="btnOpenShort" class="btn-open-short" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <span id="btnOpenShortLabel">Смотреть Short</span>
+          </button>
+        </div>
+        <div class="q-countdown-track">
+          <div id="qCountdownBar" class="q-countdown-bar"></div>
+        </div>
+      </div>
+
+      <div id="chapterQuestionsStrip" class="chapter-questions-strip hidden"></div>
+    </section>
+  </div>
+
+  <audio id="audioPlayer" preload="metadata"></audio>
+
+  <!-- TOC Drawer -->
+  <div id="tocBackdrop" class="overlay-backdrop"></div>
+  <aside id="tocDrawer" class="toc-drawer" aria-label="Оглавление книги">
+    <div class="toc-header">
+      <div>
+        <h2>Оглавление</h2>
+        <div id="tocMeta" class="toc-meta">27 разделов</div>
+      </div>
+      <button id="btnCloseToc" class="btn-icon-sm" type="button" aria-label="Закрыть оглавление">✕</button>
+    </div>
+    <div id="tocList" class="toc-list"></div>
+    <div class="toc-footer">
+      <span id="tocTotalDuration">Всего: 2 ч 19 мин</span>
+      <button id="btnResetProgress" class="btn-ghost-sm" type="button">Сбросить прогресс</button>
+    </div>
+  </aside>
+
+  <!-- Fullscreen Short Overlay -->
+  <div id="shortModal" class="short-modal" role="dialog" aria-modal="true" aria-labelledby="shortModalTitle">
+    <div class="short-dialog">
+      <div class="short-header">
+        <div class="short-header-text">
+          <div id="shortModalTitle" class="short-title">Вопрос</div>
+          <div id="shortModalSub" class="short-sub">Пересказ поставлен на паузу</div>
+        </div>
+        <div class="short-header-actions">
+          <button id="btnShortFullscreen" class="btn-icon-sm" type="button" title="Полный экран" aria-label="Полный экран">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+          </button>
+          <button id="btnCloseShortX" class="btn-icon-sm" type="button" aria-label="Закрыть Short">✕</button>
+        </div>
+      </div>
+      <div id="shortPlayerArea" class="short-player-area"></div>
+      <div class="short-footer">
+        <div class="short-footer-inner">
+          <button id="btnReturnToBook" class="btn-return" type="button">Вернуться к пересказу</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Telegram Mini App integration
+      const rawTg = window.Telegram && window.Telegram.WebApp;
+      const isInsideTelegram = Boolean(
+        rawTg && (
+          (rawTg.initData && rawTg.initData.length > 0) ||
+          (rawTg.platform && rawTg.platform !== 'unknown')
+        )
+      );
+      const tgApp = isInsideTelegram ? rawTg : null;
+      try {
+        if (tgApp) {
+          document.documentElement.classList.add('in-telegram');
+          tgApp.ready();
+          tgApp.expand();
+          if (typeof tgApp.setHeaderColor === 'function') tgApp.setHeaderColor('#0b0f19');
+          if (typeof tgApp.setBackgroundColor === 'function') tgApp.setBackgroundColor('#0b0f19');
+          if (typeof tgApp.setBottomBarColor === 'function') tgApp.setBottomBarColor('#0b0f19');
+          if (typeof tgApp.disableVerticalSwipes === 'function') tgApp.disableVerticalSwipes();
+        }
+      } catch (_) {}
+
+      // Views & DOM
+      const libraryView = document.getElementById('libraryView');
+      const playerView = document.getElementById('playerView');
+      const elLibraryTitle = document.getElementById('libraryTitle');
+      const elLibrarySubtitle = document.getElementById('librarySubtitle');
+      const elLibraryCountPill = document.getElementById('libraryCountPill');
+      const elBooksGrid = document.getElementById('booksGrid');
+
+      const audio = document.getElementById('audioPlayer');
+      const elBookTitle = document.getElementById('bookTitle');
+      const elChapterSubtitle = document.getElementById('chapterSubtitle');
+      const elChapterProgressText = document.getElementById('chapterProgressText');
+      const elShortsCountText = document.getElementById('shortsCountText');
+      const elBookProgressFill = document.getElementById('bookProgressFill');
+      const elResumeBanner = document.getElementById('resumeBanner');
+      const elResumeText = document.getElementById('resumeText');
+
+      const stage16x9 = document.getElementById('stage16x9');
+      const slideLayerA = document.getElementById('slideLayerA');
+      const slideLayerB = document.getElementById('slideLayerB');
+      const stagePlaceholder = document.getElementById('stagePlaceholder');
+      const elSlideCaption = document.getElementById('slideCaption');
+      const elSlideCounter = document.getElementById('slideCounter');
+
+      const elTimeCurrent = document.getElementById('timeCurrent');
+      const elTimeDuration = document.getElementById('timeDuration');
+      const elTimelineWrap = document.getElementById('timelineWrap');
+      const elTimelineBuffered = document.getElementById('timelineBuffered');
+      const elTimelineFill = document.getElementById('timelineFill');
+      const elTimelineThumb = document.getElementById('timelineThumb');
+      const elTimelineMarkers = document.getElementById('timelineMarkers');
+
+      const btnPlay = document.getElementById('btnPlay');
+      const iconPlay = document.getElementById('iconPlay');
+      const iconPause = document.getElementById('iconPause');
+      const btnPrevCh = document.getElementById('btnPrevCh');
+      const btnNextCh = document.getElementById('btnNextCh');
+      const btnBack10 = document.getElementById('btnBack10');
+      const btnFwd10 = document.getElementById('btnFwd10');
+      const btnMute = document.getElementById('btnMute');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const speedSelect = document.getElementById('speedSelect');
+
+      const elQuestionZone = document.getElementById('questionZone');
+      const elQuestionIdle = document.getElementById('questionIdle');
+      const elIdleText = document.getElementById('idleText');
+      const elQuestionCard = document.getElementById('questionCard');
+      const elQBadge = document.getElementById('qBadge');
+      const elQTimerLabel = document.getElementById('qTimerLabel');
+      const elQCardTitle = document.getElementById('qCardTitle');
+      const elQCardAnchor = document.getElementById('qCardAnchor');
+      const elQCountdownBar = document.getElementById('qCountdownBar');
+      const btnOpenShort = document.getElementById('btnOpenShort');
+      const btnOpenShortLabel = document.getElementById('btnOpenShortLabel');
+      const btnDismissQ = document.getElementById('btnDismissQ');
+      const elChapterQuestionsStrip = document.getElementById('chapterQuestionsStrip');
+
+      const tocDrawer = document.getElementById('tocDrawer');
+      const tocBackdrop = document.getElementById('tocBackdrop');
+      const tocList = document.getElementById('tocList');
+      const tocMeta = document.getElementById('tocMeta');
+      const tocTotalDuration = document.getElementById('tocTotalDuration');
+
+      const shortModal = document.getElementById('shortModal');
+      const shortModalTitle = document.getElementById('shortModalTitle');
+      const shortModalSub = document.getElementById('shortModalSub');
+      const shortPlayerArea = document.getElementById('shortPlayerArea');
+
+      const state = {
+        catalog: null,
+        activeBookEntry: null,
+        bookBaseUrl: './',
+        config: null,
+        chapterIndex: 0,
+        activeSlideIndex: -1,
+        activeLayer: 'A',
+        preloadedSrcs: new Set(),
+        viewedQuestions: new Set(),
+        triggeredQuestions: new Set(),
+        activeQuestion: null,
+        qTimerInterval: null,
+        qHideDeadline: 0,
+        qTotalMs: 12000,
+        resumeSnapshot: null,
+        wasPlayingBeforeShort: false,
+        savedShortReturnTime: 0,
+        savedShortReturnChapter: 0,
+        isSeeking: false,
+        lastPersistTs: 0
+      };
+
+      function syncTelegramNativeBars() {
+        try {
+          if (!tgApp) return;
+          const shortOpen = shortModal.classList.contains('open');
+          const tocOpen = tocDrawer.classList.contains('open');
+          const inPlayer = !playerView.classList.contains('hidden');
+
+          if (tgApp.BackButton) {
+            if (shortOpen || tocOpen || inPlayer) tgApp.BackButton.show();
+            else tgApp.BackButton.hide();
+          }
+
+          if (tgApp.MainButton) {
+            if (shortOpen) {
+              if (typeof tgApp.MainButton.setParams === 'function') {
+                tgApp.MainButton.setParams({
+                  text: 'Вернуться к пересказу',
+                  color: '#e8b86d',
+                  text_color: '#14110b',
+                  is_active: true,
+                  is_visible: true
+                });
+              } else {
+                tgApp.MainButton.setText('Вернуться к пересказу');
+                tgApp.MainButton.show();
+              }
+            } else {
+              tgApp.MainButton.hide();
+            }
+          }
+        } catch (_) {}
+      }
+
+      try {
+        if (tgApp && tgApp.BackButton) {
+          tgApp.BackButton.onClick(() => {
+            if (shortModal.classList.contains('open')) closeShortModal();
+            else if (tocDrawer.classList.contains('open')) closeToc();
+            else if (!playerView.classList.contains('hidden')) showLibraryView();
+          });
+        }
+        if (tgApp && tgApp.MainButton) {
+          tgApp.MainButton.onClick(() => {
+            if (shortModal.classList.contains('open')) closeShortModal();
+          });
+        }
+      } catch (_) {}
+
+      // Helpers
+      function fmtTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const s = Math.floor(sec);
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function fmtHumanDuration(sec) {
+        const totalMin = Math.round((sec || 0) / 60);
+        const h = Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        return h > 0 ? `${h} ч ${m} мин` : `${m} мин`;
+      }
+
+      function bookStorageKey(bookId) {
+        return 'bookPlayerProgress::' + (bookId || 'default-book');
+      }
+
+      function loadBookProgressById(bookId) {
+        try {
+          const raw = localStorage.getItem(bookStorageKey(bookId));
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function resolveAsset(relPath) {
+        if (!relPath) return null;
+        if (/^(https?:|data:|blob:)/i.test(relPath)) return relPath;
+        try {
+          const base = new URL(state.bookBaseUrl, window.location.href).href;
+          return new URL(relPath, base).href;
+        } catch (_) {
+          return relPath;
+        }
+      }
+
+      function currentChapter() {
+        return state.config ? state.config.chapters[state.chapterIndex] : null;
+      }
+
+      function getDuration() {
+        const ch = currentChapter();
+        if (Number.isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+        return ch ? (ch.duration || 0) : 0;
+      }
+
+      function getCurrentTime() { return audio.currentTime || 0; }
+      function isPlaying() { return !audio.paused && !audio.ended; }
+
+      function setCurrentTime(sec) {
+        const dur = getDuration();
+        audio.currentTime = Math.max(0, dur > 0 ? Math.min(dur, sec) : sec);
+      }
+
+      function playMedia() { audio.play().catch(() => {}); }
+      function pauseMedia() { audio.pause(); }
+
+      function updatePlayIcons() {
+        const playing = isPlaying();
+        iconPlay.style.display = playing ? 'none' : 'block';
+        iconPause.style.display = playing ? 'block' : 'none';
+        stage16x9.classList.toggle('is-playing', playing);
+      }
+
+      function persistProgress(force) {
+        if (!state.config) return;
+        const now = Date.now();
+        if (!force && now - state.lastPersistTs < 1000) return;
+        state.lastPersistTs = now;
+        try {
+          const id = state.config.bookId || (state.activeBookEntry && state.activeBookEntry.id) || state.config.bookTitle;
+          const payload = {
+            chapterIndex: state.chapterIndex,
+            chapterTitle: currentChapter() ? currentChapter().title : '',
+            currentTime: Math.round(getCurrentTime() * 10) / 10,
+            playbackRate: parseFloat(speedSelect.value) || 1,
+            viewedQuestions: Array.from(state.viewedQuestions),
+            updatedAt: now
+          };
+          localStorage.setItem(bookStorageKey(id), JSON.stringify(payload));
+        } catch (_) {}
+      }
+
+      // ================= LIBRARY VIEW =================
+      function pluralBooks(n) {
+        if (n % 10 === 1 && n % 100 !== 11) return `${n} книга`;
+        if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return `${n} книги`;
+        return `${n} книг`;
+      }
+
+      function renderLibrary() {
+        if (!state.catalog) return;
+        elLibraryTitle.textContent = state.catalog.libraryTitle || 'Библиотека книг';
+        elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Выберите книгу для прослушивания';
+        const books = state.catalog.books || [];
+        const readyCount = books.filter((b) => b.ready !== false).length;
+        elLibraryCountPill.textContent = pluralBooks(readyCount);
+
+        elBooksGrid.innerHTML = '';
+        books.forEach((book) => {
+          const isReady = book.ready !== false;
+          const saved = loadBookProgressById(book.id);
+          const hasProgress = Boolean(saved && (saved.chapterIndex > 0 || (saved.currentTime && saved.currentTime > 3) || (saved.viewedQuestions && saved.viewedQuestions.length > 0)));
+          const totalCh = book.chaptersCount || 1;
+          const pct = hasProgress ? Math.min(100, Math.max(3, Math.round(((saved.chapterIndex || 0) / totalCh) * 100))) : 0;
+          const viewedCount = (saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions.length : 0;
+
+          const card = document.createElement('article');
+          card.className = 'book-card' + (isReady ? '' : ' coming-soon');
+
+          let progressHtml = '';
+          if (isReady && hasProgress) {
+            const label = saved.chapterTitle ? saved.chapterTitle : `Раздел ${saved.chapterIndex || 0}`;
+            const shortsPart = book.shortsCount ? ` · Shorts ${viewedCount}/${book.shortsCount}` : '';
+            progressHtml = `
+              <div class="book-card-progress">
+                <div><strong>${label}</strong> (${fmtTime(saved.currentTime || 0)})${shortsPart}</div>
+                <div class="book-card-progress-bar"><div class="book-card-progress-fill" style="width:${pct}%"></div></div>
+              </div>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="book-card-cover-wrap">
+              <img class="book-card-cover" src="${book.cover}" alt="${book.title}" loading="lazy" />
+              ${!isReady ? '<span class="book-card-badge">Скоро</span>' : (hasProgress ? `<span class="book-card-badge">${pct}%</span>` : '')}
+            </div>
+            <div class="book-card-body">
+              <div class="book-card-author"></div>
+              <div class="book-card-title"></div>
+              <div class="book-card-desc"></div>
+              <div class="book-card-stats">
+                ${book.chaptersCount ? `<span class="stat-chip">${book.chaptersCount} глав</span>` : ''}
+                ${book.shortsCount ? `<span class="stat-chip">${book.shortsCount} Shorts</span>` : ''}
+                ${book.durationText ? `<span class="stat-chip">${book.durationText}</span>` : ''}
+              </div>
+              ${progressHtml}
+              <button class="book-card-cta" type="button" ${isReady ? '' : 'disabled'}>
+                ${isReady ? (hasProgress ? 'Продолжить прослушивание' : 'Открыть книгу') : 'Готовится к выходу'}
+              </button>
+            </div>
+          `;
+          card.querySelector('.book-card-author').textContent = book.author || '';
+          card.querySelector('.book-card-title').textContent = book.title || '';
+          card.querySelector('.book-card-desc').textContent = book.description || '';
+
+          if (isReady) {
+            const openHandler = () => openBook(book);
+            card.querySelector('.book-card-cover-wrap').addEventListener('click', openHandler);
+            card.querySelector('.book-card-cta').addEventListener('click', openHandler);
+          }
+
+          elBooksGrid.appendChild(card);
+        });
+      }
+
+      function showLibraryView() {
+        pauseMedia();
+        persistProgress(true);
+        hideQuestionCard();
+        closeToc();
+        closeShortModal();
+
+        playerView.classList.add('hidden');
+        libraryView.classList.remove('hidden');
+        document.title = (state.catalog && state.catalog.libraryTitle ? state.catalog.libraryTitle + ' — ' : '') + 'Библиотека книг';
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('book');
+          window.history.replaceState({}, '', url.pathname + url.search);
+        } catch (_) {}
+        renderLibrary();
+        syncTelegramNativeBars();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      async function openBook(book) {
+        state.activeBookEntry = book;
+        state.bookBaseUrl = book.baseUrl.endsWith('/') ? book.baseUrl : (book.baseUrl + '/');
+        state.preloadedSrcs.clear();
+        state.activeSlideIndex = -1;
+        slideLayerA.classList.remove('active');
+        slideLayerB.classList.remove('active');
+        stagePlaceholder.textContent = 'Загрузка книги…';
+        stagePlaceholder.classList.remove('hidden');
+
+        libraryView.classList.add('hidden');
+        playerView.classList.remove('hidden');
+        elBookTitle.textContent = book.title;
+        elChapterSubtitle.textContent = 'Загрузка глав…';
+        syncTelegramNativeBars();
+
+        try {
+          const cfgUrl = new URL('config.json', new URL(state.bookBaseUrl, window.location.href)).href;
+          const resp = await fetch(cfgUrl, { cache: 'no-cache' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const cfg = await resp.json();
+          if (!cfg.bookId) cfg.bookId = book.id;
+
+          try {
+            const url = new URL(window.location.href);
+            url.searchParams.set('book', book.id);
+            window.history.replaceState({}, '', url.pathname + url.search);
+          } catch (_) {}
+
+          initPlayerWithConfig(cfg);
+        } catch (err) {
+          stagePlaceholder.textContent = 'Не удалось загрузить книгу: ' + err.message;
+        }
+      }
+
+      // ================= PLAYER VIEW =================
+      function preloadSlide(src) {
+        const resolved = resolveAsset(src);
+        if (!resolved || state.preloadedSrcs.has(resolved)) return;
+        state.preloadedSrcs.add(resolved);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = resolved;
+      }
+
+      function showSlide(slideIdx) {
+        const ch = currentChapter();
+        if (!ch || !ch.slides || !ch.slides.length) return;
+        const clamped = Math.max(0, Math.min(ch.slides.length - 1, slideIdx));
+        if (clamped === state.activeSlideIndex) return;
+        state.activeSlideIndex = clamped;
+
+        const slide = ch.slides[clamped];
+        const resolved = resolveAsset(slide.src);
+
+        const nextEl = state.activeLayer === 'A' ? slideLayerB : slideLayerA;
+        const prevEl = state.activeLayer === 'A' ? slideLayerA : slideLayerB;
+
+        const nextSlide = ch.slides[clamped + 1];
+        const rawSlideDur = nextSlide
+          ? (nextSlide.time - slide.time)
+          : ((ch.duration || getDuration() || (slide.time + 15)) - slide.time);
+        const rate = parseFloat(speedSelect.value) || 1;
+        const kbDur = Math.max(6, Math.min(35, (rawSlideDur > 1 ? rawSlideDur : 14) / rate));
+        const kbName = 'kb-' + (clamped % 4);
+
+        let committed = false;
+        const commitSwap = () => {
+          if (committed) return;
+          committed = true;
+          stagePlaceholder.classList.add('hidden');
+          nextEl.style.animationName = 'none';
+          void nextEl.offsetWidth;
+          nextEl.style.animationName = kbName;
+          nextEl.style.animationDuration = kbDur.toFixed(1) + 's';
+          nextEl.classList.add('active');
+          prevEl.classList.remove('active');
+          state.activeLayer = state.activeLayer === 'A' ? 'B' : 'A';
+        };
+
+        nextEl.onload = commitSwap;
+        nextEl.onerror = () => {
+          stagePlaceholder.textContent = 'Не удалось загрузить слайд: ' + slide.src;
+          stagePlaceholder.classList.remove('hidden');
+        };
+        nextEl.src = resolved;
+        if (nextEl.complete && nextEl.naturalWidth > 0) commitSwap();
+
+        elSlideCaption.textContent = slide.title || ch.shortTitle || ch.title;
+        elSlideCounter.textContent = `Слайд ${clamped + 1} / ${ch.slides.length}`;
+
+        for (let offset = 1; offset <= 2; offset++) {
+          if (ch.slides[clamped + offset]) preloadSlide(ch.slides[clamped + offset].src);
+        }
+      }
+
+      function syncSlideToTime(t) {
+        const ch = currentChapter();
+        if (!ch || !ch.slides || !ch.slides.length) return;
+        let idx = 0;
+        for (let i = 0; i < ch.slides.length; i++) {
+          if (t + 0.15 >= ch.slides[i].time) idx = i;
+          else break;
+        }
+        showSlide(idx);
+      }
+
+      function getTotalQuestionsCount() {
+        if (!state.config) return 0;
+        return state.config.chapters.reduce((sum, ch) => sum + (ch.questions ? ch.questions.length : 0), 0);
+      }
+
+      function updateGlobalProgressUI() {
+        if (!state.config) return;
+        const totalCh = state.config.chapters.length;
+        elChapterProgressText.textContent = `Глава ${state.chapterIndex + 1} / ${totalCh}`;
+        elShortsCountText.textContent = `${state.viewedQuestions.size}/${getTotalQuestionsCount()}`;
+        const pct = ((state.chapterIndex + (getDuration() > 0 ? getCurrentTime() / getDuration() : 0)) / totalCh) * 100;
+        elBookProgressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+      }
+
+      function renderTimelineMarkers() {
+        elTimelineMarkers.innerHTML = '';
+        const ch = currentChapter();
+        const dur = getDuration();
+        if (!ch || !ch.questions || !dur) return;
+        ch.questions.forEach((q) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'q-marker' + (state.viewedQuestions.has(q.id) ? ' viewed' : '');
+          dot.style.left = Math.min(99, Math.max(1, (q.time / dur) * 100)) + '%';
+          dot.title = `${fmtTime(q.time)} — ${q.question}`;
+          dot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            setCurrentTime(Math.max(0, q.time - 0.5));
+            showQuestionCard(q);
+          });
+          elTimelineMarkers.appendChild(dot);
+        });
+      }
+
+      function renderChapterQuestionsStrip() {
+        const ch = currentChapter();
+        elChapterQuestionsStrip.innerHTML = '';
+        if (!ch || !ch.questions || !ch.questions.length) {
+          elChapterQuestionsStrip.classList.add('hidden');
+          return;
+        }
+        elChapterQuestionsStrip.classList.remove('hidden');
+        const lbl = document.createElement('span');
+        lbl.className = 'strip-label';
+        lbl.textContent = 'Вопросы главы:';
+        elChapterQuestionsStrip.appendChild(lbl);
+
+        ch.questions.forEach((q) => {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'q-pill' + (state.viewedQuestions.has(q.id) ? ' viewed' : '');
+          pill.innerHTML = `<span class="q-pill-time">${fmtTime(q.time)}</span><span class="q-pill-text"></span>`;
+          pill.querySelector('.q-pill-text').textContent = q.question;
+          pill.addEventListener('click', () => openShortModal(q));
+          elChapterQuestionsStrip.appendChild(pill);
+        });
+      }
+
+      function updateIdleHint() {
+        const ch = currentChapter();
+        if (!ch) return;
+        const qs = ch.questions || [];
+        if (!qs.length) {
+          elIdleText.textContent = 'В этой главе нет дополнительных вопросов.';
+          elQuestionIdle.classList.remove('hidden');
+        } else {
+          elQuestionIdle.classList.add('hidden');
+        }
+      }
+
+      function hideQuestionCard() {
+        if (state.qTimerInterval) {
+          clearInterval(state.qTimerInterval);
+          state.qTimerInterval = null;
+        }
+        state.activeQuestion = null;
+        elQuestionCard.classList.remove('visible');
+        elQuestionZone.classList.remove('has-active');
+        updateIdleHint();
+      }
+
+      function showQuestionCard(q) {
+        if (state.qTimerInterval) {
+          clearInterval(state.qTimerInterval);
+          state.qTimerInterval = null;
+        }
+        state.activeQuestion = q;
+        const durSec = q.durationSec || (state.config && state.config.defaultQuestionDurationSec) || 12;
+        state.qTotalMs = durSec * 1000;
+        state.qHideDeadline = Date.now() + state.qTotalMs;
+
+        const codePart = q.shortsCode ? ` · Short ${q.shortsCode}` : '';
+        const viewedPart = state.viewedQuestions.has(q.id) ? ' · Просмотрен' : '';
+        elQBadge.textContent = `Вопрос${codePart}${viewedPart}`;
+        elQCardTitle.textContent = q.question;
+        elQCardAnchor.textContent = q.anchor ? `«${q.anchor}…»` : '';
+        btnOpenShortLabel.textContent = (q.shortSrc || q.youtubeId) ? 'Смотреть Short' : 'Открыть вопрос';
+        elQCountdownBar.style.width = '100%';
+        elQTimerLabel.textContent = `Скроется через ${durSec} с`;
+
+        elQuestionIdle.classList.add('hidden');
+        elQuestionCard.classList.add('visible');
+        elQuestionZone.classList.add('has-active');
+
+        state.qTimerInterval = setInterval(() => {
+          const leftMs = state.qHideDeadline - Date.now();
+          if (leftMs <= 0) { hideQuestionCard(); return; }
+          elQCountdownBar.style.width = Math.max(0, (leftMs / state.qTotalMs) * 100) + '%';
+          elQTimerLabel.textContent = `Скроется через ${Math.ceil(leftMs / 1000)} с`;
+        }, 100);
+      }
+
+      function checkQuestionTriggers(t) {
+        const ch = currentChapter();
+        if (!ch || !ch.questions || !ch.questions.length) return;
+        for (const q of ch.questions) {
+          if (t < q.time - 3) { state.triggeredQuestions.delete(q.id); continue; }
+          if (!state.triggeredQuestions.has(q.id) && t >= q.time && t <= q.time + 3.5) {
+            state.triggeredQuestions.add(q.id);
+            showQuestionCard(q);
+          }
+        }
+      }
+
+      function destroyShortPlayer() {
+        const vid = shortPlayerArea.querySelector('video');
+        if (vid) { try { vid.pause(); vid.src = ''; } catch (_) {} }
+        shortPlayerArea.innerHTML = '';
+      }
+
+      function openShortModal(q) {
+        state.wasPlayingBeforeShort = isPlaying();
+        state.savedShortReturnTime = getCurrentTime();
+        state.savedShortReturnChapter = state.chapterIndex;
+
+        if (state.wasPlayingBeforeShort) pauseMedia();
+        hideQuestionCard();
+
+        state.viewedQuestions.add(q.id);
+        persistProgress(true);
+        updateGlobalProgressUI();
+        renderTimelineMarkers();
+        renderChapterQuestionsStrip();
+        renderToc();
+
+        shortModalTitle.textContent = q.question;
+        shortModalSub.textContent = `Пересказ на паузе (${fmtTime(state.savedShortReturnTime)}) — вернёмся точно сюда`;
+
+        destroyShortPlayer();
+        shortModal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+        syncTelegramNativeBars();
+
+        const localShort = resolveAsset(q.shortSrc);
+        if (localShort) {
+          const video = document.createElement('video');
+          video.controls = true;
+          video.playsInline = true;
+          video.autoplay = true;
+          video.src = localShort;
+          video.addEventListener('ended', () => closeShortModal());
+          shortPlayerArea.appendChild(video);
+          video.play().catch(() => {});
+        } else {
+          const box = document.createElement('div');
+          box.className = 'short-no-video';
+          box.innerHTML = `<p style="color:#eef2f8;font-weight:600;margin-bottom:8px;">Видео-Short пока не прикреплён</p><p>${q.anchor ? '«' + q.anchor + '…»' : ''}</p>`;
+          shortPlayerArea.appendChild(box);
+        }
+      }
+
+      function closeShortModal() {
+        if (!shortModal.classList.contains('open')) return;
+        shortModal.classList.remove('open');
+        document.body.style.overflow = '';
+        syncTelegramNativeBars();
+        destroyShortPlayer();
+
+        try {
+          if (document.fullscreenElement === shortModal && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if (document.webkitFullscreenElement === shortModal && document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+
+        if (state.chapterIndex === state.savedShortReturnChapter) {
+          setCurrentTime(state.savedShortReturnTime);
+        }
+        if (state.wasPlayingBeforeShort) playMedia();
+      }
+
+      function loadChapter(index, opts) {
+        opts = opts || {};
+        if (!state.config) return;
+        const clamped = Math.max(0, Math.min(state.config.chapters.length - 1, index));
+        const shouldAutoplay = !!opts.autoplay;
+        const startTime = typeof opts.startTime === 'number' ? opts.startTime : 0;
+
+        pauseMedia();
+        hideQuestionCard();
+        state.chapterIndex = clamped;
+        state.activeSlideIndex = -1;
+        state.triggeredQuestions.clear();
+
+        const ch = currentChapter();
+        elChapterSubtitle.textContent = ch.title;
+        btnPrevCh.disabled = clamped === 0;
+        btnNextCh.disabled = clamped === state.config.chapters.length - 1;
+
+        if (ch.questions) {
+          ch.questions.forEach((q) => {
+            if (startTime > q.time + 3.5) state.triggeredQuestions.add(q.id);
+          });
+        }
+
+        audio.src = resolveAsset(ch.audio);
+        audio.playbackRate = parseFloat(speedSelect.value) || 1;
+        audio.load();
+
+        elTimeDuration.textContent = fmtTime(ch.duration || 0);
+        renderTimelineMarkers();
+        renderChapterQuestionsStrip();
+        syncSlideToTime(startTime);
+        updateTimelineUI(startTime);
+        updateIdleHint();
+        updateGlobalProgressUI();
+        renderToc();
+
+        const onReady = () => {
+          audio.removeEventListener('loadedmetadata', onReady);
+          elTimeDuration.textContent = fmtTime(getDuration());
+          renderTimelineMarkers();
+          if (startTime > 0 && startTime < getDuration()) audio.currentTime = startTime;
+          if (shouldAutoplay) playMedia();
+        };
+        audio.addEventListener('loadedmetadata', onReady);
+
+        if (!opts.skipPersist) persistProgress(true);
+      }
+
+      function handleChapterEnded() {
+        if (!state.config) return;
+        if (state.chapterIndex < state.config.chapters.length - 1) {
+          loadChapter(state.chapterIndex + 1, { autoplay: true, startTime: 0 });
+        } else {
+          updatePlayIcons();
+          persistProgress(true);
+        }
+      }
+
+      function updateTimelineUI(t) {
+        const dur = getDuration();
+        elTimeCurrent.textContent = fmtTime(t);
+        elTimeDuration.textContent = fmtTime(dur);
+        const pct = dur > 0 ? Math.min(100, Math.max(0, (t / dur) * 100)) : 0;
+        elTimelineFill.style.width = pct + '%';
+        elTimelineThumb.style.left = pct + '%';
+        elTimelineWrap.setAttribute('aria-valuenow', String(Math.round(pct)));
+
+        if (audio.buffered && audio.buffered.length > 0 && dur > 0) {
+          const bufEnd = audio.buffered.end(audio.buffered.length - 1);
+          elTimelineBuffered.style.width = Math.min(100, (bufEnd / dur) * 100) + '%';
+        }
+      }
+
+      function onTimeUpdate() {
+        const t = getCurrentTime();
+        if (!state.isSeeking) updateTimelineUI(t);
+        syncSlideToTime(t);
+        checkQuestionTriggers(t);
+        updateGlobalProgressUI();
+        persistProgress(false);
+      }
+
+      function renderToc() {
+        if (!state.config) return;
+        tocList.innerHTML = '';
+        const chs = state.config.chapters;
+        tocMeta.textContent = `${chs.length} разделов · ${getTotalQuestionsCount()} вопросов`;
+        const totalSec = state.config.totalDurationSec || chs.reduce((s, c) => s + (c.duration || 0), 0);
+        tocTotalDuration.textContent = 'Всего: ' + fmtHumanDuration(totalSec);
+
+        chs.forEach((ch, idx) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'toc-item' + (idx === state.chapterIndex ? ' active' : '');
+          const qs = ch.questions || [];
+          const viewedInCh = qs.filter((q) => state.viewedQuestions.has(q.id)).length;
+          const qTag = qs.length > 0
+            ? `<span class="toc-q-tag${viewedInCh === qs.length ? ' all-viewed' : ''}">${viewedInCh}/${qs.length} Shorts</span>` : '';
+          item.innerHTML = `<div class="toc-item-title"></div><div class="toc-item-meta"><span>${fmtTime(ch.duration || 0)}</span>${qTag}</div>`;
+          item.querySelector('.toc-item-title').textContent = ch.title;
+          item.addEventListener('click', () => {
+            elResumeBanner.classList.remove('visible');
+            closeToc();
+            loadChapter(idx, { autoplay: true, startTime: 0 });
+          });
+          tocList.appendChild(item);
+        });
+      }
+
+      function openToc() {
+        tocBackdrop.classList.add('open');
+        tocDrawer.classList.add('open');
+        syncTelegramNativeBars();
+        const activeEl = tocList.querySelector('.toc-item.active');
+        if (activeEl) activeEl.scrollIntoView({ block: 'center' });
+      }
+
+      function closeToc() {
+        tocBackdrop.classList.remove('open');
+        tocDrawer.classList.remove('open');
+        syncTelegramNativeBars();
+      }
+
+      function initPlayerWithConfig(cfg) {
+        state.config = cfg;
+        elBookTitle.textContent = cfg.bookTitle || 'Книга';
+        document.title = (cfg.bookTitle || 'Плеер') + ' — Алхимия разбора';
+
+        const saved = loadBookProgressById(cfg.bookId || cfg.bookTitle);
+        state.viewedQuestions = new Set((saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions : []);
+        if (saved && saved.playbackRate) speedSelect.value = String(saved.playbackRate);
+
+        const startCh = (saved && typeof saved.chapterIndex === 'number' && saved.chapterIndex < cfg.chapters.length) ? saved.chapterIndex : 0;
+        const startTime = (saved && typeof saved.currentTime === 'number' && saved.currentTime > 0) ? saved.currentTime : 0;
+
+        if (saved && (startCh > 0 || startTime > 3)) {
+          state.resumeSnapshot = { chapterIndex: startCh, currentTime: startTime };
+          const chObj = cfg.chapters[startCh];
+          elResumeText.textContent = `Продолжить с места остановки: ${chObj.title} (${fmtTime(startTime)})?`;
+          elResumeBanner.classList.add('visible');
+          loadChapter(startCh, { autoplay: false, startTime: startTime, skipPersist: true });
+        } else {
+          elResumeBanner.classList.remove('visible');
+          loadChapter(0, { autoplay: false, startTime: 0, skipPersist: true });
+        }
+      }
+
+      // Events
+      function seekFromClientX(clientX) {
+        const rect = elTimelineWrap.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+        const dur = getDuration();
+        if (dur > 0) {
+          const target = ratio * dur;
+          updateTimelineUI(target);
+          setCurrentTime(target);
+        }
+      }
+
+      elTimelineWrap.addEventListener('pointerdown', (e) => {
+        if (e.target.classList.contains('q-marker')) return;
+        state.isSeeking = true;
+        elTimelineWrap.setPointerCapture(e.pointerId);
+        seekFromClientX(e.clientX);
+      });
+      elTimelineWrap.addEventListener('pointermove', (e) => { if (state.isSeeking) seekFromClientX(e.clientX); });
+      elTimelineWrap.addEventListener('pointerup', (e) => { if (state.isSeeking) { state.isSeeking = false; seekFromClientX(e.clientX); } });
+
+      document.getElementById('btnBackLibrary').addEventListener('click', showLibraryView);
+      btnPlay.addEventListener('click', () => {
+        elResumeBanner.classList.remove('visible');
+        if (isPlaying()) pauseMedia(); else playMedia();
+      });
+      btnPrevCh.addEventListener('click', () => {
+        if (state.chapterIndex > 0) {
+          elResumeBanner.classList.remove('visible');
+          loadChapter(state.chapterIndex - 1, { autoplay: isPlaying(), startTime: 0 });
+        }
+      });
+      btnNextCh.addEventListener('click', () => {
+        if (state.config && state.chapterIndex < state.config.chapters.length - 1) {
+          elResumeBanner.classList.remove('visible');
+          loadChapter(state.chapterIndex + 1, { autoplay: isPlaying(), startTime: 0 });
+        }
+      });
+      btnBack10.addEventListener('click', () => setCurrentTime(getCurrentTime() - 10));
+      btnFwd10.addEventListener('click', () => setCurrentTime(getCurrentTime() + 10));
+      speedSelect.addEventListener('change', () => { audio.playbackRate = parseFloat(speedSelect.value) || 1; persistProgress(true); });
+      volumeSlider.addEventListener('input', () => { audio.volume = parseFloat(volumeSlider.value); audio.muted = audio.volume === 0; });
+      btnMute.addEventListener('click', () => { audio.muted = !audio.muted; volumeSlider.value = audio.muted ? '0' : String(audio.volume || 1); });
+
+      btnOpenShort.addEventListener('click', () => { if (state.activeQuestion) openShortModal(state.activeQuestion); });
+      document.getElementById('qTextBlock').addEventListener('click', () => { if (state.activeQuestion) openShortModal(state.activeQuestion); });
+      btnDismissQ.addEventListener('click', hideQuestionCard);
+
+      document.getElementById('btnShortFullscreen').addEventListener('click', () => {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          } else if (shortModal.requestFullscreen) {
+            shortModal.requestFullscreen().catch(() => {});
+          } else if (shortModal.webkitRequestFullscreen) {
+            shortModal.webkitRequestFullscreen();
+          }
+        } catch (_) {}
+      });
+      document.getElementById('btnCloseShortX').addEventListener('click', closeShortModal);
+      document.getElementById('btnReturnToBook').addEventListener('click', closeShortModal);
+
+      document.getElementById('btnToc').addEventListener('click', openToc);
+      document.getElementById('btnCloseToc').addEventListener('click', closeToc);
+      tocBackdrop.addEventListener('click', closeToc);
+      document.getElementById('btnResetProgress').addEventListener('click', () => {
+        if (!state.config) return;
+        try { localStorage.removeItem(bookStorageKey(state.config.bookId || state.config.bookTitle)); } catch (_) {}
+        state.viewedQuestions.clear();
+        elResumeBanner.classList.remove('visible');
+        closeToc();
+        loadChapter(0, { autoplay: false, startTime: 0 });
+      });
+
+      document.getElementById('btnResumeYes').addEventListener('click', () => {
+        elResumeBanner.classList.remove('visible');
+        if (state.resumeSnapshot) {
+          loadChapter(state.resumeSnapshot.chapterIndex, { autoplay: true, startTime: state.resumeSnapshot.currentTime || 0 });
+        }
+      });
+      document.getElementById('btnResumeRestart').addEventListener('click', () => {
+        elResumeBanner.classList.remove('visible');
+        loadChapter(state.chapterIndex, { autoplay: true, startTime: 0 });
+      });
+
+      audio.addEventListener('timeupdate', onTimeUpdate);
+      audio.addEventListener('play', updatePlayIcons);
+      audio.addEventListener('pause', () => { updatePlayIcons(); persistProgress(true); });
+      audio.addEventListener('ended', handleChapterEnded);
+      audio.addEventListener('progress', () => updateTimelineUI(getCurrentTime()));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+        if (e.key === 'Escape') {
+          if (shortModal.classList.contains('open')) closeShortModal();
+          else if (tocDrawer.classList.contains('open')) closeToc();
+          return;
+        }
+        if (playerView.classList.contains('hidden') || shortModal.classList.contains('open')) return;
+        if (e.code === 'Space') { e.preventDefault(); if (isPlaying()) pauseMedia(); else playMedia(); }
+        else if (e.key === 'ArrowLeft') setCurrentTime(getCurrentTime() - 10);
+        else if (e.key === 'ArrowRight') setCurrentTime(getCurrentTime() + 10);
+      });
+
+      // Boot: always load books.json catalog first -> show Library View by default (unless ?book= deep-link)
+      async function boot() {
+        try {
+          const resp = await fetch('./books.json', { cache: 'no-cache' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          state.catalog = await resp.json();
+          renderLibrary();
+          syncTelegramNativeBars();
+
+          const params = new URLSearchParams(window.location.search);
+          const deepId = params.get('book');
+          if (deepId && state.catalog.books) {
+            const match = state.catalog.books.find((b) => b.id === deepId && b.ready !== false);
+            if (match) openBook(match);
+          }
+        } catch (err) {
+          elBooksGrid.innerHTML = `<div style="padding:18px;background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;color:var(--text-muted);">Не удалось загрузить каталог книг (books.json): ${err.message}</div>`;
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

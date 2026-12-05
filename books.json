@@ -1,0 +1,18 @@
+{
+  "libraryTitle": "Алхимия разбора",
+  "librarySubtitle": "Интерактивные пересказы книг с иллюстрациями и Shorts",
+  "books": [
+    {
+      "id": "first-men-in-the-moon",
+      "title": "Первые люди на Луне",
+      "author": "Герберт Уэллс",
+      "description": "Интерактивный пересказ по кругам вопросов: 27 глав, 540 иллюстраций с плавной анимацией и 36 видеоразборов Shorts.",
+      "cover": "https://alchemy-razbor.github.io/first-men-in-the-moon/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/first-men-in-the-moon/",
+      "chaptersCount": 27,
+      "shortsCount": 36,
+      "durationText": "2 ч 19 мин",
+      "ready": true
+    }
+  ]
+}
