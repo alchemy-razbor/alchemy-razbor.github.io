@@ -29,6 +29,8 @@
 
   <!-- Official Telegram Mini App SDK (safe no-op outside Telegram) -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Privacy-friendly GoatCounter analytics (cookieless) -->
+  <script data-goatcounter="https://alchemyrazbor.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <style>
     :root {
       --bg: #0b0f19;
@@ -885,6 +887,18 @@
         } catch (_) {}
       }
 
+      // Privacy-friendly GoatCounter event tracking (books, chapters, Shorts)
+      const trackedEvents = new Set();
+      function trackEvent(path, title, deduplicate) {
+        try {
+          if (deduplicate && trackedEvents.has(path)) return;
+          if (deduplicate) trackedEvents.add(path);
+          if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+            window.goatcounter.count({ path: path, title: title || path, event: true });
+          }
+        } catch (_) {}
+      }
+
       // ================= TELEGRAM CLOUD STORAGE SYNC =================
       function cloudKey(bookId) {
         return 'bp_' + String(bookId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
@@ -1440,6 +1454,7 @@
             window.history.replaceState({}, '', url.pathname + url.search);
           } catch (_) {}
 
+          trackEvent('/book/' + book.id, book.title, true);
           initPlayerWithConfig(cfg);
         } catch (err) {
           stagePlaceholderText.textContent = 'Не удалось загрузить книгу: ' + err.message;
@@ -1716,6 +1731,8 @@
         hideQuestionCard(true);
 
         state.viewedQuestions.add(q.id);
+        const bookSlug = (state.config && state.config.bookId) || 'book';
+        trackEvent('/book/' + bookSlug + '/short/' + (q.shortsCode || q.id), q.question, true);
         persistProgress(true);
         updateGlobalProgressUI();
         renderTimelineMarkers();
@@ -2059,7 +2076,13 @@
       audio.addEventListener('waiting', () => { state.isAudioBuffering = true; updatePlayIcons(); });
       audio.addEventListener('playing', () => { state.isAudioBuffering = false; elAudioErrorBanner.classList.remove('visible'); updatePlayIcons(); });
       audio.addEventListener('canplay', () => { state.isAudioBuffering = false; updatePlayIcons(); });
-      audio.addEventListener('play', updatePlayIcons);
+      audio.addEventListener('play', () => {
+        updatePlayIcons();
+        if (state.config) {
+          const ch = currentChapter();
+          trackEvent('/book/' + (state.config.bookId || 'book') + '/' + (ch ? ch.id : 'ch'), ch ? ch.title : '', true);
+        }
+      });
       audio.addEventListener('pause', () => { state.isAudioBuffering = false; updatePlayIcons(); persistProgress(true); });
       audio.addEventListener('ended', handleChapterEnded);
       audio.addEventListener('error', () => {

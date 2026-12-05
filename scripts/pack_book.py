@@ -47,6 +47,15 @@ def convert_png_to_webp(args: tuple[Path, Path, int]) -> tuple[int, int]:
     return src.stat().st_size, dst.stat().st_size
 
 
+def compress_mp3(args: tuple[Path, Path, str]) -> tuple[int, int]:
+    src, dst, bitrate = args
+    subprocess.run(
+        ["ffmpeg", "-y", "-nostdin", "-v", "error", "-i", str(src), "-ac", "1", "-b:a", bitrate, str(dst)],
+        check=True,
+    )
+    return src.stat().st_size, dst.stat().st_size
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Package a book for AlchemyRazbor GitHub Pages hub.")
     ap.add_argument("--src", required=True, help="Source book folder (audio/, images/, optional data/, Shorts/, video/full.mp4)")
@@ -57,6 +66,7 @@ def main() -> None:
     ap.add_argument("--description", default="", help="Short book description for Library card")
     ap.add_argument("--org", default="alchemy-razbor", help="GitHub org/user hosting the book repo")
     ap.add_argument("--quality", type=int, default=85, help="WebP quality (default: 85)")
+    ap.add_argument("--audio-bitrate", default="80k", help="Mono MP3 bitrate for chapters (default: 80k; pass 'copy' to skip)")
     ap.add_argument("--cover-slide", default="ch00_001.webp", help="Slide filename or source image to make og-cover.jpg from")
     ap.add_argument("--register-hub", action="store_true", help="Add/update entry in ../books.json")
     args = ap.parse_args()
@@ -86,15 +96,19 @@ def main() -> None:
     video_cues = json.loads(cues_path.read_text(encoding="utf-8")) if cues_path.exists() else None
     qtd = json.loads(qtd_path.read_text(encoding="utf-8")) if qtd_path.exists() else None
 
-    # 2. Copy MP3s + collect slide conversion jobs
+    # 2. Compress/copy MP3s + collect slide conversion jobs
     conv_jobs: list[tuple[Path, Path, int]] = []
+    mp3_jobs: list[tuple[Path, Path, str]] = []
     chapter_meta: list[dict] = []
 
     for idx, mp3_src in enumerate(audio_files):
         dst_mp3 = chapters_dir / f"ch{idx:02d}.mp3"
-        shutil.copy2(mp3_src, dst_mp3)
+        if args.audio_bitrate.lower() == "copy":
+            shutil.copy2(mp3_src, dst_mp3)
+        else:
+            mp3_jobs.append((mp3_src, dst_mp3, args.audio_bitrate))
 
-        dur = float(video_cues[str(idx)]["audio_duration"]) if (video_cues and str(idx) in video_cues) else ffprobe_duration(dst_mp3)
+        dur = float(video_cues[str(idx)]["audio_duration"]) if (video_cues and str(idx) in video_cues) else ffprobe_duration(mp3_src)
         title = f"Раздел {idx}. {sections[idx]['title']}" if (sections and idx < len(sections)) else f"Глава {idx + 1}"
         short_title = sections[idx]["title"] if (sections and idx < len(sections)) else f"Глава {idx + 1}"
 
@@ -140,6 +154,16 @@ def main() -> None:
             "slides": slides,
             "questions": [],
         })
+
+    # Compress MP3s in parallel
+    if mp3_jobs:
+        orig_a, comp_a = 0, 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 4)) as ex:
+            for o_sz, c_sz in ex.map(compress_mp3, mp3_jobs):
+                orig_a += o_sz
+                comp_a += c_sz
+        print(f"Compressed {len(mp3_jobs)} MP3s ({args.audio_bitrate} mono): "
+              f"{orig_a/1048576:.1f} MB -> {comp_a/1048576:.1f} MB")
 
     # Convert PNG -> WebP in parallel
     orig_img_b, webp_img_b = 0, 0
