@@ -1735,7 +1735,8 @@
           syncTelegramNativeBars();
 
           const params = new URLSearchParams(window.location.search);
-          const deepId = params.get('book');
+          const tgStartParam = (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.start_param) || '';
+          const deepId = params.get('book') || params.get('tgWebAppStartParam') || tgStartParam;
           if (deepId && state.catalog.books) {
             const match = state.catalog.books.find((b) => b.id === deepId && b.ready !== false);
             if (match) openBook(match);
