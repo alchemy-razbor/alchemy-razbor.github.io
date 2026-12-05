@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Алхимический разбор — Интерактивная библиотека книг</title>
-  <meta name="description" content="Интерактивные пересказы книг с иллюстрациями, эффектом Кена Бёрнса и видеоразборами Shorts." />
+  <meta name="description" content="Интерактивные пересказы и анализ книг с иллюстрациями, эффектом Кена Бёрнса и видеоразборами Shorts." />
   <meta name="theme-color" content="#0b0f19" />
   <link rel="canonical" href="https://alchemy-razbor.github.io/" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f19'/%3E%3Cpath d='M38 14a18 18 0 1 0 12 31.3A15 15 0 0 1 38 14z' fill='%23e8b86d'/%3E%3C/svg%3E" />
@@ -14,7 +14,7 @@
   <meta property="og:locale" content="ru_RU" />
   <meta property="og:site_name" content="Алхимический разбор" />
   <meta property="og:title" content="Алхимический разбор — Интерактивная библиотека книг" />
-  <meta property="og:description" content="Выбирайте книгу и слушайте интерактивные пересказы с иллюстрациями и видеоразборами Shorts. Прогресс сохраняется автоматически." />
+  <meta property="og:description" content="Выбирайте книгу и слушайте интерактивные пересказы с иллюстрациями и видеоразборами Shorts. Прогресс синхронизируется автоматически." />
   <meta property="og:url" content="https://alchemy-razbor.github.io/" />
   <meta property="og:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
   <meta property="og:image:type" content="image/jpeg" />
@@ -24,7 +24,7 @@
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Алхимический разбор — Интерактивная библиотека книг" />
-  <meta name="twitter:description" content="Интерактивные пересказы книг с иллюстрациями и Shorts." />
+  <meta name="twitter:description" content="Интерактивные пересказы и анализ книг с иллюстрациями и Shorts." />
   <meta name="twitter:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
 
   <!-- Official Telegram Mini App SDK (safe no-op outside Telegram) -->
@@ -44,6 +44,7 @@
       --accent-soft: rgba(232, 184, 109, 0.15);
       --accent-hover: #f3ca84;
       --success: #4ade80;
+      --danger: #f87171;
       --radius: 14px;
       --radius-sm: 9px;
       --shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
@@ -73,6 +74,27 @@
       outline-offset: 2px;
     }
     .hidden { display: none !important; }
+
+    /* Reusable loading spinner */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 3px solid rgba(232, 184, 109, 0.25);
+      border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+    }
+    .spinner-dark {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(20, 17, 11, 0.25);
+      border-top-color: #14110b;
+      animation: spin 0.7s linear infinite;
+    }
 
     .app-shell {
       max-width: var(--max-w);
@@ -150,9 +172,7 @@
       border-color: var(--border-strong);
       transform: translateY(-2px);
     }
-    .book-card.coming-soon {
-      opacity: 0.7;
-    }
+    .book-card.coming-soon { opacity: 0.7; }
     .book-card-cover-wrap {
       position: relative;
       width: 100%;
@@ -168,9 +188,7 @@
       display: block;
       transition: transform 0.35s ease;
     }
-    .book-card:hover .book-card-cover {
-      transform: scale(1.03);
-    }
+    .book-card:hover .book-card-cover { transform: scale(1.03); }
     .book-card-badge {
       position: absolute;
       top: 10px;
@@ -183,6 +201,10 @@
       font-size: 11px;
       font-weight: 700;
       backdrop-filter: blur(6px);
+    }
+    .book-card-badge.done {
+      border-color: rgba(74, 222, 128, 0.55);
+      color: var(--success);
     }
     .book-card-body {
       padding: 14px 15px 15px;
@@ -389,9 +411,8 @@
       background: var(--bg-card-hover);
       border-color: var(--border-strong);
     }
-    .in-telegram #btnLocalFiles { display: none; }
 
-    /* Resume & mode banners */
+    /* Resume & Error banners */
     .resume-banner {
       display: none;
       align-items: center;
@@ -405,29 +426,24 @@
       font-size: 13px;
     }
     .resume-banner.visible { display: flex; }
-    .resume-actions {
-      display: flex;
+    .error-banner {
+      display: none;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
       flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      font-size: 13px;
+      color: #fecaca;
     }
-    .btn-primary-sm {
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: var(--accent);
-      color: #14110b;
-      font-weight: 700;
-      font-size: 12.5px;
-    }
+    .error-banner.visible { display: flex; }
+    .resume-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-primary-sm { padding: 6px 12px; border-radius: 8px; background: var(--accent); color: #14110b; font-weight: 700; font-size: 12.5px; }
     .btn-primary-sm:hover { background: var(--accent-hover); }
-    .btn-ghost-sm {
-      padding: 6px 11px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
+    .btn-ghost-sm { padding: 6px 11px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); font-size: 12.5px; color: var(--text-muted); }
     .btn-ghost-sm:hover { color: var(--text); background: rgba(255, 255, 255, 0.11); }
 
     /* CLEAN 16:9 Stage with Ken Burns */
@@ -463,9 +479,7 @@
       animation-fill-mode: forwards;
       animation-play-state: paused;
     }
-    .stage-16x9.is-playing .slide-img {
-      animation-play-state: running;
-    }
+    .stage-16x9.is-playing .slide-img { animation-play-state: running; }
     .slide-img.active { opacity: 1; }
     @keyframes kb-0 {
       from { transform: scale(1.0) translate3d(0%, 0%, 0); }
@@ -493,10 +507,11 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 10px;
       color: var(--text-muted);
-      font-size: 14px;
-      pointer-events: none;
+      font-size: 13.5px;
+      padding: 16px;
+      text-align: center;
     }
 
     /* Playback controls */
@@ -509,14 +524,7 @@
       flex-direction: column;
       gap: 10px;
     }
-    .slide-meta-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
+    .slide-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--text-muted); }
     .slide-caption { line-height: 1.35; white-space: normal; min-width: 0; }
     .slide-counter { flex-shrink: 0; font-variant-numeric: tabular-nums; color: var(--text-dim); }
     .timeline-row { display: flex; align-items: center; gap: 10px; }
@@ -596,7 +604,10 @@
     .toc-item.active { background: var(--accent-soft); border-color: var(--border-strong); }
     .toc-item-title { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: var(--text); }
     .toc-item.active .toc-item-title { color: var(--accent); font-weight: 700; }
+    .toc-item.completed .toc-item-title { color: #cbd5e1; }
     .toc-item-meta { flex-shrink: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+    .toc-dur-row { display: inline-flex; align-items: center; gap: 5px; }
+    .toc-check { color: var(--success); font-weight: 800; font-size: 12px; }
     .toc-q-tag { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc; }
     .toc-q-tag.all-viewed { background: rgba(74, 222, 128, 0.15); color: var(--success); }
     .toc-footer { padding: 12px 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
@@ -612,6 +623,8 @@
     .short-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
     .short-player-area { position: relative; flex: 1; min-height: 0; width: 100%; height: 100%; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
     .short-player-area video, .short-player-area iframe { width: 100%; height: 100%; border: 0; display: block; object-fit: contain; background: #000; }
+    .short-loader { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.55); color: var(--text-muted); font-size: 13px; pointer-events: none; z-index: 5; }
+    .short-error-box { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(5, 7, 13, 0.92); color: #fecaca; font-size: 13.5px; z-index: 6; }
     .short-no-video { padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; line-height: 1.5; }
     .short-footer { padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px)); background: rgba(8, 12, 22, 0.94); border-top: 1px solid var(--border); flex-shrink: 0; }
     .short-footer-inner { max-width: 560px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -642,7 +655,7 @@
       <div class="library-brand">
         <span class="library-eyebrow">Интерактивная библиотека</span>
         <h1 id="libraryTitle" class="library-title">Алхимический разбор</h1>
-        <div id="librarySubtitle" class="library-subtitle">Выберите книгу, чтобы начать или продолжить прослушивание</div>
+        <div id="librarySubtitle" class="library-subtitle">Интерактивные пересказы и анализ книг</div>
       </div>
       <span id="libraryCountPill" class="library-count-pill">Загрузка…</span>
     </header>
@@ -688,12 +701,18 @@
       </div>
     </div>
 
+    <div id="audioErrorBanner" class="error-banner" role="alert">
+      <span id="audioErrorText">Не удалось загрузить аудио — проверьте интернет.</span>
+      <button id="btnRetryAudio" class="btn-primary-sm" type="button">Повторить</button>
+    </div>
+
     <main class="stage-wrapper" aria-label="Экран слайдов 16:9">
       <div class="stage-16x9" id="stage16x9">
         <img id="slideLayerA" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
         <img id="slideLayerB" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
         <div id="stagePlaceholder" class="stage-placeholder">
-          <span>Подготовка иллюстрации…</span>
+          <div class="spinner"></div>
+          <span id="stagePlaceholderText">Подготовка иллюстрации…</span>
         </div>
       </div>
     </main>
@@ -727,6 +746,7 @@
           <button id="btnPlay" class="btn-play" type="button" aria-label="Воспроизвести / Пауза" title="Пробел">
             <svg id="iconPlay" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             <svg id="iconPause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></svg>
+            <span id="iconLoading" class="spinner-dark" style="display:none"></span>
           </button>
           <button id="btnFwd10" class="btn-ctrl" type="button" title="Вперёд на 10 сек">+10с</button>
           <button id="btnNextCh" class="btn-ctrl" type="button" title="Следующая глава">
@@ -833,7 +853,7 @@
     (function () {
       'use strict';
 
-      // Telegram Mini App integration
+      // ================= TELEGRAM MINI APP SDK =================
       const rawTg = window.Telegram && window.Telegram.WebApp;
       const isInsideTelegram = Boolean(
         rawTg && (
@@ -842,6 +862,8 @@
         )
       );
       const tgApp = isInsideTelegram ? rawTg : null;
+      const hasCloudStorage = Boolean(tgApp && tgApp.CloudStorage && typeof tgApp.CloudStorage.getItem === 'function');
+
       try {
         if (tgApp) {
           document.documentElement.classList.add('in-telegram');
@@ -854,7 +876,76 @@
         }
       } catch (_) {}
 
-      // Views & DOM
+      function haptic(kind, style) {
+        try {
+          if (!tgApp || !tgApp.HapticFeedback) return;
+          if (kind === 'notification') tgApp.HapticFeedback.notificationOccurred(style || 'success');
+          else if (kind === 'selection') tgApp.HapticFeedback.selectionChanged();
+          else tgApp.HapticFeedback.impactOccurred(style || 'light');
+        } catch (_) {}
+      }
+
+      // ================= TELEGRAM CLOUD STORAGE SYNC =================
+      function cloudKey(bookId) {
+        return 'bp_' + String(bookId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60);
+      }
+
+      function cloudGetItem(key) {
+        return new Promise((resolve) => {
+          if (!hasCloudStorage) { resolve(null); return; }
+          let settled = false;
+          const timer = setTimeout(() => { if (!settled) { settled = true; resolve(null); } }, 2200);
+          try {
+            tgApp.CloudStorage.getItem(key, (err, val) => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              resolve(!err && val ? val : null);
+            });
+          } catch (_) {
+            if (!settled) { settled = true; clearTimeout(timer); resolve(null); }
+          }
+        });
+      }
+
+      function cloudSetItem(key, val) {
+        if (!hasCloudStorage) return;
+        try {
+          if (val.length > 4000) return;
+          tgApp.CloudStorage.setItem(key, val, () => {});
+        } catch (_) {}
+      }
+
+      function cloudRemoveItem(key) {
+        if (!hasCloudStorage) return;
+        try { tgApp.CloudStorage.removeItem(key, () => {}); } catch (_) {}
+      }
+
+      // ================= WAKE LOCK API (KEEP SCREEN ON) =================
+      let wakeLockSentinel = null;
+      async function acquireWakeLock() {
+        try {
+          if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+          if (wakeLockSentinel) return;
+          wakeLockSentinel = await navigator.wakeLock.request('screen');
+          wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+        } catch (_) {}
+      }
+
+      function releaseWakeLock() {
+        try {
+          if (wakeLockSentinel) {
+            wakeLockSentinel.release().catch(() => {});
+            wakeLockSentinel = null;
+          }
+        } catch (_) {}
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && isPlaying()) acquireWakeLock();
+      });
+
+      // ================= DOM REFS =================
       const libraryView = document.getElementById('libraryView');
       const playerView = document.getElementById('playerView');
       const elLibraryTitle = document.getElementById('libraryTitle');
@@ -870,11 +961,14 @@
       const elBookProgressFill = document.getElementById('bookProgressFill');
       const elResumeBanner = document.getElementById('resumeBanner');
       const elResumeText = document.getElementById('resumeText');
+      const elAudioErrorBanner = document.getElementById('audioErrorBanner');
+      const elAudioErrorText = document.getElementById('audioErrorText');
 
       const stage16x9 = document.getElementById('stage16x9');
       const slideLayerA = document.getElementById('slideLayerA');
       const slideLayerB = document.getElementById('slideLayerB');
       const stagePlaceholder = document.getElementById('stagePlaceholder');
+      const stagePlaceholderText = document.getElementById('stagePlaceholderText');
       const elSlideCaption = document.getElementById('slideCaption');
       const elSlideCounter = document.getElementById('slideCounter');
 
@@ -889,6 +983,7 @@
       const btnPlay = document.getElementById('btnPlay');
       const iconPlay = document.getElementById('iconPlay');
       const iconPause = document.getElementById('iconPause');
+      const iconLoading = document.getElementById('iconLoading');
       const btnPrevCh = document.getElementById('btnPrevCh');
       const btnNextCh = document.getElementById('btnNextCh');
       const btnBack10 = document.getElementById('btnBack10');
@@ -932,17 +1027,22 @@
         activeLayer: 'A',
         preloadedSrcs: new Set(),
         viewedQuestions: new Set(),
+        completedChapters: new Set(),
         triggeredQuestions: new Set(),
         activeQuestion: null,
         qTimerInterval: null,
         qHideDeadline: 0,
         qTotalMs: 12000,
+        pendingNextChapter: false,
         resumeSnapshot: null,
         wasPlayingBeforeShort: false,
+        wasPendingNextBeforeShort: false,
         savedShortReturnTime: 0,
         savedShortReturnChapter: 0,
         isSeeking: false,
-        lastPersistTs: 0
+        isAudioBuffering: false,
+        lastPersistTs: 0,
+        lastCloudPersistTs: 0
       };
 
       function syncTelegramNativeBars() {
@@ -993,7 +1093,7 @@
         }
       } catch (_) {}
 
-      // Helpers
+      // ================= HELPERS & STORAGE =================
       function fmtTime(sec) {
         if (!Number.isFinite(sec) || sec < 0) sec = 0;
         const s = Math.floor(sec);
@@ -1013,12 +1113,93 @@
         return 'bookPlayerProgress::' + (bookId || 'default-book');
       }
 
+      function normalizeSaved(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        return {
+          chapterIndex: typeof raw.chapterIndex === 'number' ? raw.chapterIndex : (typeof raw.c === 'number' ? raw.c : 0),
+          chapterTitle: raw.chapterTitle || raw.ct || '',
+          chapterDuration: typeof raw.chapterDuration === 'number' ? raw.chapterDuration : (typeof raw.d === 'number' ? raw.d : 0),
+          currentTime: typeof raw.currentTime === 'number' ? raw.currentTime : (typeof raw.t === 'number' ? raw.t : 0),
+          playbackRate: typeof raw.playbackRate === 'number' ? raw.playbackRate : (typeof raw.r === 'number' ? raw.r : 1),
+          viewedQuestions: Array.isArray(raw.viewedQuestions) ? raw.viewedQuestions : (Array.isArray(raw.v) ? raw.v : []),
+          completedChapters: Array.isArray(raw.completedChapters) ? raw.completedChapters : (Array.isArray(raw.f) ? raw.f : []),
+          updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : (typeof raw.u === 'number' ? raw.u : 0)
+        };
+      }
+
       function loadBookProgressById(bookId) {
         try {
           const raw = localStorage.getItem(bookStorageKey(bookId));
-          return raw ? JSON.parse(raw) : null;
+          return raw ? normalizeSaved(JSON.parse(raw)) : null;
         } catch (_) {
           return null;
+        }
+      }
+
+      async function syncAllBooksFromCloud(books) {
+        if (!hasCloudStorage || !Array.isArray(books) || !books.length) return false;
+        let changed = false;
+        await Promise.all(books.map(async (b) => {
+          const rawCloud = await cloudGetItem(cloudKey(b.id));
+          if (!rawCloud) return;
+          try {
+            const cloudObj = normalizeSaved(JSON.parse(rawCloud));
+            if (!cloudObj) return;
+            const localObj = loadBookProgressById(b.id);
+            if (!localObj || (cloudObj.updatedAt || 0) > (localObj.updatedAt || 0)) {
+              localStorage.setItem(bookStorageKey(b.id), JSON.stringify(cloudObj));
+              changed = true;
+            }
+          } catch (_) {}
+        }));
+        return changed;
+      }
+
+      function persistProgress(force) {
+        if (!state.config) return;
+        const now = Date.now();
+        if (!force && now - state.lastPersistTs < 1000) return;
+        state.lastPersistTs = now;
+
+        const id = state.config.bookId || (state.activeBookEntry && state.activeBookEntry.id) || state.config.bookTitle;
+        const ch = currentChapter();
+        const dur = getDuration();
+        const t = Math.round(getCurrentTime() * 10) / 10;
+
+        // Mark chapter completed automatically once listened >= 95%
+        if (dur > 10 && t / dur >= 0.95) {
+          state.completedChapters.add(state.chapterIndex);
+        }
+
+        const payload = {
+          chapterIndex: state.chapterIndex,
+          chapterTitle: ch ? ch.title : '',
+          chapterDuration: Math.round(dur),
+          currentTime: t,
+          playbackRate: parseFloat(speedSelect.value) || 1,
+          viewedQuestions: Array.from(state.viewedQuestions),
+          completedChapters: Array.from(state.completedChapters),
+          updatedAt: now
+        };
+
+        try {
+          localStorage.setItem(bookStorageKey(id), JSON.stringify(payload));
+        } catch (_) {}
+
+        // Sync compact snapshot to Telegram CloudStorage (throttled ~8s, immediate on force)
+        if (hasCloudStorage && (force || now - state.lastCloudPersistTs >= 8000)) {
+          state.lastCloudPersistTs = now;
+          const compact = {
+            c: payload.chapterIndex,
+            ct: payload.chapterTitle.slice(0, 90),
+            d: payload.chapterDuration,
+            t: payload.currentTime,
+            r: payload.playbackRate,
+            v: payload.viewedQuestions,
+            f: payload.completedChapters,
+            u: payload.updatedAt
+          };
+          cloudSetItem(cloudKey(id), JSON.stringify(compact));
         }
       }
 
@@ -1049,34 +1230,68 @@
       function setCurrentTime(sec) {
         const dur = getDuration();
         audio.currentTime = Math.max(0, dur > 0 ? Math.min(dur, sec) : sec);
+        updateMediaSessionPosition();
       }
 
-      function playMedia() { audio.play().catch(() => {}); }
+      function playMedia() {
+        elAudioErrorBanner.classList.remove('visible');
+        audio.play().catch(() => {});
+      }
       function pauseMedia() { audio.pause(); }
 
       function updatePlayIcons() {
         const playing = isPlaying();
-        iconPlay.style.display = playing ? 'none' : 'block';
-        iconPause.style.display = playing ? 'block' : 'none';
-        stage16x9.classList.toggle('is-playing', playing);
+        if (state.isAudioBuffering && !audio.paused) {
+          iconPlay.style.display = 'none';
+          iconPause.style.display = 'none';
+          iconLoading.style.display = 'inline-block';
+        } else {
+          iconLoading.style.display = 'none';
+          iconPlay.style.display = playing ? 'none' : 'block';
+          iconPause.style.display = playing ? 'block' : 'none';
+        }
+        stage16x9.classList.toggle('is-playing', playing && !state.isAudioBuffering);
+        if (playing) acquireWakeLock();
+        else releaseWakeLock();
+        try {
+          if ('mediaSession' in navigator) {
+            navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+          }
+        } catch (_) {}
       }
 
-      function persistProgress(force) {
-        if (!state.config) return;
-        const now = Date.now();
-        if (!force && now - state.lastPersistTs < 1000) return;
-        state.lastPersistTs = now;
+      // ================= MEDIA SESSION API (LOCKSCREEN & HEADPHONES) =================
+      function updateMediaSessionMetadata() {
         try {
-          const id = state.config.bookId || (state.activeBookEntry && state.activeBookEntry.id) || state.config.bookTitle;
-          const payload = {
-            chapterIndex: state.chapterIndex,
-            chapterTitle: currentChapter() ? currentChapter().title : '',
-            currentTime: Math.round(getCurrentTime() * 10) / 10,
-            playbackRate: parseFloat(speedSelect.value) || 1,
-            viewedQuestions: Array.from(state.viewedQuestions),
-            updatedAt: now
-          };
-          localStorage.setItem(bookStorageKey(id), JSON.stringify(payload));
+          if (!('mediaSession' in navigator) || !state.config) return;
+          const ch = currentChapter();
+          const cover = (state.activeBookEntry && state.activeBookEntry.cover) || 'https://alchemy-razbor.github.io/og-cover.jpg';
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: ch ? ch.title : state.config.bookTitle,
+            artist: state.config.bookAuthor || 'Алхимический разбор',
+            album: state.config.bookTitle || 'Алхимический разбор',
+            artwork: [{ src: cover, sizes: '1200x630', type: 'image/jpeg' }]
+          });
+          navigator.mediaSession.setActionHandler('play', () => playMedia());
+          navigator.mediaSession.setActionHandler('pause', () => pauseMedia());
+          navigator.mediaSession.setActionHandler('seekbackward', (d) => setCurrentTime(getCurrentTime() - (d.seekOffset || 10)));
+          navigator.mediaSession.setActionHandler('seekforward', (d) => setCurrentTime(getCurrentTime() + (d.seekOffset || 10)));
+          navigator.mediaSession.setActionHandler('seekto', (d) => { if (typeof d.seekTime === 'number') setCurrentTime(d.seekTime); });
+          navigator.mediaSession.setActionHandler('previoustrack', state.chapterIndex > 0 ? () => loadChapter(state.chapterIndex - 1, { autoplay: isPlaying(), startTime: 0 }) : null);
+          navigator.mediaSession.setActionHandler('nexttrack', (state.chapterIndex < state.config.chapters.length - 1) ? () => loadChapter(state.chapterIndex + 1, { autoplay: isPlaying(), startTime: 0 }) : null);
+        } catch (_) {}
+      }
+
+      function updateMediaSessionPosition() {
+        try {
+          if (!('mediaSession' in navigator) || typeof navigator.mediaSession.setPositionState !== 'function') return;
+          const dur = getDuration();
+          if (!Number.isFinite(dur) || dur <= 0) return;
+          navigator.mediaSession.setPositionState({
+            duration: dur,
+            playbackRate: audio.playbackRate || 1,
+            position: Math.min(dur, Math.max(0, getCurrentTime()))
+          });
         } catch (_) {}
       }
 
@@ -1087,10 +1302,20 @@
         return `${n} книг`;
       }
 
+      function computeBookPercent(book, saved) {
+        if (!saved) return 0;
+        const totalCh = Math.max(1, book.chaptersCount || 1);
+        if (saved.completedChapters && saved.completedChapters.length >= totalCh) return 100;
+        const chFrac = (saved.chapterDuration && saved.chapterDuration > 0)
+          ? Math.min(1, Math.max(0, (saved.currentTime || 0) / saved.chapterDuration)) : 0;
+        const rawPct = (((saved.chapterIndex || 0) + chFrac) / totalCh) * 100;
+        return Math.min(99, Math.max(1, Math.round(rawPct)));
+      }
+
       function renderLibrary() {
         if (!state.catalog) return;
-        elLibraryTitle.textContent = state.catalog.libraryTitle || 'Библиотека книг';
-        elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Выберите книгу для прослушивания';
+        elLibraryTitle.textContent = state.catalog.libraryTitle || 'Алхимический разбор';
+        elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Интерактивные пересказы и анализ книг';
         const books = state.catalog.books || [];
         const readyCount = books.filter((b) => b.ready !== false).length;
         elLibraryCountPill.textContent = pluralBooks(readyCount);
@@ -1099,9 +1324,13 @@
         books.forEach((book) => {
           const isReady = book.ready !== false;
           const saved = loadBookProgressById(book.id);
-          const hasProgress = Boolean(saved && (saved.chapterIndex > 0 || (saved.currentTime && saved.currentTime > 3) || (saved.viewedQuestions && saved.viewedQuestions.length > 0)));
-          const totalCh = book.chaptersCount || 1;
-          const pct = hasProgress ? Math.min(100, Math.max(3, Math.round(((saved.chapterIndex || 0) / totalCh) * 100))) : 0;
+          const hasProgress = Boolean(saved && (
+            saved.chapterIndex > 0 ||
+            (saved.currentTime && saved.currentTime > 3) ||
+            (saved.viewedQuestions && saved.viewedQuestions.length > 0) ||
+            (saved.completedChapters && saved.completedChapters.length > 0)
+          ));
+          const pct = hasProgress ? computeBookPercent(book, saved) : 0;
           const viewedCount = (saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions.length : 0;
 
           const card = document.createElement('article');
@@ -1119,10 +1348,14 @@
             `;
           }
 
+          let badgeHtml = '';
+          if (!isReady) badgeHtml = '<span class="book-card-badge">Скоро</span>';
+          else if (hasProgress) badgeHtml = `<span class="book-card-badge${pct === 100 ? ' done' : ''}">${pct === 100 ? '✓ Прослушано' : pct + '%'}</span>`;
+
           card.innerHTML = `
             <div class="book-card-cover-wrap">
               <img class="book-card-cover" src="${book.cover}" alt="${book.title}" loading="lazy" />
-              ${!isReady ? '<span class="book-card-badge">Скоро</span>' : (hasProgress ? `<span class="book-card-badge">${pct}%</span>` : '')}
+              ${badgeHtml}
             </div>
             <div class="book-card-body">
               <div class="book-card-author"></div>
@@ -1144,7 +1377,7 @@
           card.querySelector('.book-card-desc').textContent = book.description || '';
 
           if (isReady) {
-            const openHandler = () => openBook(book);
+            const openHandler = () => { haptic('impact', 'light'); openBook(book); };
             card.querySelector('.book-card-cover-wrap').addEventListener('click', openHandler);
             card.querySelector('.book-card-cta').addEventListener('click', openHandler);
           }
@@ -1154,9 +1387,12 @@
       }
 
       function showLibraryView() {
+        haptic('impact', 'light');
+        state.pendingNextChapter = false;
         pauseMedia();
+        releaseWakeLock();
         persistProgress(true);
-        hideQuestionCard();
+        hideQuestionCard(true);
         closeToc();
         closeShortModal();
 
@@ -1178,9 +1414,11 @@
         state.bookBaseUrl = book.baseUrl.endsWith('/') ? book.baseUrl : (book.baseUrl + '/');
         state.preloadedSrcs.clear();
         state.activeSlideIndex = -1;
+        state.pendingNextChapter = false;
+        elAudioErrorBanner.classList.remove('visible');
         slideLayerA.classList.remove('active');
         slideLayerB.classList.remove('active');
-        stagePlaceholder.textContent = 'Загрузка книги…';
+        stagePlaceholderText.textContent = 'Загрузка книги…';
         stagePlaceholder.classList.remove('hidden');
 
         libraryView.classList.add('hidden');
@@ -1204,7 +1442,9 @@
 
           initPlayerWithConfig(cfg);
         } catch (err) {
-          stagePlaceholder.textContent = 'Не удалось загрузить книгу: ' + err.message;
+          stagePlaceholderText.textContent = 'Не удалось загрузить книгу: ' + err.message;
+          elAudioErrorText.textContent = 'Ошибка загрузки книги (' + err.message + ').';
+          elAudioErrorBanner.classList.add('visible');
         }
       }
 
@@ -1255,7 +1495,7 @@
 
         nextEl.onload = commitSwap;
         nextEl.onerror = () => {
-          stagePlaceholder.textContent = 'Не удалось загрузить слайд: ' + slide.src;
+          stagePlaceholderText.textContent = 'Не удалось загрузить слайд';
           stagePlaceholder.classList.remove('hidden');
         };
         nextEl.src = resolved;
@@ -1307,6 +1547,7 @@
           dot.title = `${fmtTime(q.time)} — ${q.question}`;
           dot.addEventListener('click', (e) => {
             e.stopPropagation();
+            state.pendingNextChapter = false;
             setCurrentTime(Math.max(0, q.time - 0.5));
             showQuestionCard(q);
           });
@@ -1350,7 +1591,15 @@
         }
       }
 
-      function hideQuestionCard() {
+      function advanceToNextChapterIfPending() {
+        if (!state.pendingNextChapter || !state.config) return;
+        state.pendingNextChapter = false;
+        if (state.chapterIndex < state.config.chapters.length - 1) {
+          loadChapter(state.chapterIndex + 1, { autoplay: true, startTime: 0 });
+        }
+      }
+
+      function hideQuestionCard(suppressPendingAdvance) {
         if (state.qTimerInterval) {
           clearInterval(state.qTimerInterval);
           state.qTimerInterval = null;
@@ -1359,6 +1608,9 @@
         elQuestionCard.classList.remove('visible');
         elQuestionZone.classList.remove('has-active');
         updateIdleHint();
+        if (!suppressPendingAdvance && state.pendingNextChapter) {
+          advanceToNextChapterIfPending();
+        }
       }
 
       function showQuestionCard(q) {
@@ -1383,12 +1635,16 @@
         elQuestionIdle.classList.add('hidden');
         elQuestionCard.classList.add('visible');
         elQuestionZone.classList.add('has-active');
+        haptic('notification', 'success');
 
         state.qTimerInterval = setInterval(() => {
           const leftMs = state.qHideDeadline - Date.now();
-          if (leftMs <= 0) { hideQuestionCard(); return; }
+          if (leftMs <= 0) { hideQuestionCard(false); return; }
           elQCountdownBar.style.width = Math.max(0, (leftMs / state.qTotalMs) * 100) + '%';
-          elQTimerLabel.textContent = `Скроется через ${Math.ceil(leftMs / 1000)} с`;
+          const secLeft = Math.ceil(leftMs / 1000);
+          elQTimerLabel.textContent = state.pendingNextChapter
+            ? `След. глава через ${secLeft} с`
+            : `Скроется через ${secLeft} с`;
         }, 100);
       }
 
@@ -1410,13 +1666,54 @@
         shortPlayerArea.innerHTML = '';
       }
 
+      function mountShortVideo(localShort) {
+        destroyShortPlayer();
+
+        const loader = document.createElement('div');
+        loader.className = 'short-loader';
+        loader.innerHTML = '<div class="spinner"></div><span>Загрузка Short…</span>';
+        shortPlayerArea.appendChild(loader);
+
+        const video = document.createElement('video');
+        video.controls = true;
+        video.playsInline = true;
+        video.autoplay = true;
+        video.preload = 'auto';
+        video.src = localShort;
+
+        const hideLoader = () => loader.classList.add('hidden');
+        video.addEventListener('canplay', hideLoader);
+        video.addEventListener('playing', hideLoader);
+        video.addEventListener('waiting', () => loader.classList.remove('hidden'));
+        video.addEventListener('ended', () => closeShortModal());
+        video.addEventListener('error', () => {
+          hideLoader();
+          const errBox = document.createElement('div');
+          errBox.className = 'short-error-box';
+          errBox.innerHTML = '<div>Не удалось загрузить видео Short — проверьте интернет.</div>';
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'btn-primary-sm';
+          retryBtn.textContent = 'Повторить загрузку';
+          retryBtn.addEventListener('click', () => mountShortVideo(localShort));
+          errBox.appendChild(retryBtn);
+          shortPlayerArea.appendChild(errBox);
+        });
+
+        shortPlayerArea.appendChild(video);
+        video.play().catch(() => { hideLoader(); });
+      }
+
       function openShortModal(q) {
+        haptic('impact', 'medium');
         state.wasPlayingBeforeShort = isPlaying();
+        state.wasPendingNextBeforeShort = state.pendingNextChapter;
+        state.pendingNextChapter = false;
         state.savedShortReturnTime = getCurrentTime();
         state.savedShortReturnChapter = state.chapterIndex;
 
         if (state.wasPlayingBeforeShort) pauseMedia();
-        hideQuestionCard();
+        hideQuestionCard(true);
 
         state.viewedQuestions.add(q.id);
         persistProgress(true);
@@ -1426,7 +1723,9 @@
         renderToc();
 
         shortModalTitle.textContent = q.question;
-        shortModalSub.textContent = `Пересказ на паузе (${fmtTime(state.savedShortReturnTime)}) — вернёмся точно сюда`;
+        shortModalSub.textContent = state.wasPendingNextBeforeShort
+          ? 'Конец главы — после просмотра перейдём к следующей'
+          : `Пересказ на паузе (${fmtTime(state.savedShortReturnTime)}) — вернёмся точно сюда`;
 
         destroyShortPlayer();
         shortModal.classList.add('open');
@@ -1435,14 +1734,7 @@
 
         const localShort = resolveAsset(q.shortSrc);
         if (localShort) {
-          const video = document.createElement('video');
-          video.controls = true;
-          video.playsInline = true;
-          video.autoplay = true;
-          video.src = localShort;
-          video.addEventListener('ended', () => closeShortModal());
-          shortPlayerArea.appendChild(video);
-          video.play().catch(() => {});
+          mountShortVideo(localShort);
         } else {
           const box = document.createElement('div');
           box.className = 'short-no-video';
@@ -1453,6 +1745,7 @@
 
       function closeShortModal() {
         if (!shortModal.classList.contains('open')) return;
+        haptic('impact', 'light');
         shortModal.classList.remove('open');
         document.body.style.overflow = '';
         syncTelegramNativeBars();
@@ -1465,6 +1758,14 @@
             document.webkitExitFullscreen();
           }
         } catch (_) {}
+
+        if (state.wasPendingNextBeforeShort) {
+          state.wasPendingNextBeforeShort = false;
+          if (state.config && state.chapterIndex < state.config.chapters.length - 1) {
+            loadChapter(state.chapterIndex + 1, { autoplay: true, startTime: 0 });
+            return;
+          }
+        }
 
         if (state.chapterIndex === state.savedShortReturnChapter) {
           setCurrentTime(state.savedShortReturnTime);
@@ -1479,8 +1780,11 @@
         const shouldAutoplay = !!opts.autoplay;
         const startTime = typeof opts.startTime === 'number' ? opts.startTime : 0;
 
+        state.pendingNextChapter = false;
+        state.isAudioBuffering = false;
+        elAudioErrorBanner.classList.remove('visible');
         pauseMedia();
-        hideQuestionCard();
+        hideQuestionCard(true);
         state.chapterIndex = clamped;
         state.activeSlideIndex = -1;
         state.triggeredQuestions.clear();
@@ -1507,6 +1811,7 @@
         updateTimelineUI(startTime);
         updateIdleHint();
         updateGlobalProgressUI();
+        updateMediaSessionMetadata();
         renderToc();
 
         const onReady = () => {
@@ -1514,6 +1819,7 @@
           elTimeDuration.textContent = fmtTime(getDuration());
           renderTimelineMarkers();
           if (startTime > 0 && startTime < getDuration()) audio.currentTime = startTime;
+          updateMediaSessionPosition();
           if (shouldAutoplay) playMedia();
         };
         audio.addEventListener('loadedmetadata', onReady);
@@ -1523,11 +1829,27 @@
 
       function handleChapterEnded() {
         if (!state.config) return;
+        state.completedChapters.add(state.chapterIndex);
+        renderToc();
+        persistProgress(true);
+
+        // Fix #1: Never cut off an active end-of-chapter question popup!
+        if (state.activeQuestion && state.chapterIndex < state.config.chapters.length - 1) {
+          state.pendingNextChapter = true;
+          // Ensure user has at least 6 seconds to react to the question
+          const minDeadline = Date.now() + 6000;
+          if (state.qHideDeadline < minDeadline) {
+            state.qHideDeadline = minDeadline;
+            state.qTotalMs = Math.max(state.qTotalMs, 6000);
+          }
+          updatePlayIcons();
+          return;
+        }
+
         if (state.chapterIndex < state.config.chapters.length - 1) {
           loadChapter(state.chapterIndex + 1, { autoplay: true, startTime: 0 });
         } else {
           updatePlayIcons();
-          persistProgress(true);
         }
       }
 
@@ -1552,6 +1874,7 @@
         syncSlideToTime(t);
         checkQuestionTriggers(t);
         updateGlobalProgressUI();
+        updateMediaSessionPosition();
         persistProgress(false);
       }
 
@@ -1559,21 +1882,25 @@
         if (!state.config) return;
         tocList.innerHTML = '';
         const chs = state.config.chapters;
-        tocMeta.textContent = `${chs.length} разделов · ${getTotalQuestionsCount()} вопросов`;
+        const doneCount = state.completedChapters.size;
+        tocMeta.textContent = `${chs.length} разделов · прослушано ${doneCount}/${chs.length} · ${getTotalQuestionsCount()} Shorts`;
         const totalSec = state.config.totalDurationSec || chs.reduce((s, c) => s + (c.duration || 0), 0);
         tocTotalDuration.textContent = 'Всего: ' + fmtHumanDuration(totalSec);
 
         chs.forEach((ch, idx) => {
+          const isDone = state.completedChapters.has(idx);
           const item = document.createElement('button');
           item.type = 'button';
-          item.className = 'toc-item' + (idx === state.chapterIndex ? ' active' : '');
+          item.className = 'toc-item' + (idx === state.chapterIndex ? ' active' : '') + (isDone ? ' completed' : '');
           const qs = ch.questions || [];
           const viewedInCh = qs.filter((q) => state.viewedQuestions.has(q.id)).length;
           const qTag = qs.length > 0
             ? `<span class="toc-q-tag${viewedInCh === qs.length ? ' all-viewed' : ''}">${viewedInCh}/${qs.length} Shorts</span>` : '';
-          item.innerHTML = `<div class="toc-item-title"></div><div class="toc-item-meta"><span>${fmtTime(ch.duration || 0)}</span>${qTag}</div>`;
+          const checkHtml = isDone ? '<span class="toc-check" title="Прослушано">✓</span>' : '';
+          item.innerHTML = `<div class="toc-item-title"></div><div class="toc-item-meta"><span class="toc-dur-row">${checkHtml}<span>${fmtTime(ch.duration || 0)}</span></span>${qTag}</div>`;
           item.querySelector('.toc-item-title').textContent = ch.title;
           item.addEventListener('click', () => {
+            haptic('impact', 'light');
             elResumeBanner.classList.remove('visible');
             closeToc();
             loadChapter(idx, { autoplay: true, startTime: 0 });
@@ -1583,6 +1910,7 @@
       }
 
       function openToc() {
+        haptic('impact', 'light');
         tocBackdrop.classList.add('open');
         tocDrawer.classList.add('open');
         syncTelegramNativeBars();
@@ -1603,6 +1931,7 @@
 
         const saved = loadBookProgressById(cfg.bookId || cfg.bookTitle);
         state.viewedQuestions = new Set((saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions : []);
+        state.completedChapters = new Set((saved && Array.isArray(saved.completedChapters)) ? saved.completedChapters : []);
         if (saved && saved.playbackRate) speedSelect.value = String(saved.playbackRate);
 
         const startCh = (saved && typeof saved.chapterIndex === 'number' && saved.chapterIndex < cfg.chapters.length) ? saved.chapterIndex : 0;
@@ -1620,13 +1949,14 @@
         }
       }
 
-      // Events
+      // ================= EVENTS =================
       function seekFromClientX(clientX) {
         const rect = elTimelineWrap.getBoundingClientRect();
         const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
         const dur = getDuration();
         if (dur > 0) {
           const target = ratio * dur;
+          state.pendingNextChapter = false;
           updateTimelineUI(target);
           setCurrentTime(target);
         }
@@ -1643,30 +1973,46 @@
 
       document.getElementById('btnBackLibrary').addEventListener('click', showLibraryView);
       btnPlay.addEventListener('click', () => {
+        haptic('impact', 'light');
         elResumeBanner.classList.remove('visible');
+        if (state.pendingNextChapter) {
+          hideQuestionCard(false);
+          return;
+        }
         if (isPlaying()) pauseMedia(); else playMedia();
       });
       btnPrevCh.addEventListener('click', () => {
         if (state.chapterIndex > 0) {
+          haptic('impact', 'light');
           elResumeBanner.classList.remove('visible');
           loadChapter(state.chapterIndex - 1, { autoplay: isPlaying(), startTime: 0 });
         }
       });
       btnNextCh.addEventListener('click', () => {
         if (state.config && state.chapterIndex < state.config.chapters.length - 1) {
+          haptic('impact', 'light');
           elResumeBanner.classList.remove('visible');
           loadChapter(state.chapterIndex + 1, { autoplay: isPlaying(), startTime: 0 });
         }
       });
-      btnBack10.addEventListener('click', () => setCurrentTime(getCurrentTime() - 10));
-      btnFwd10.addEventListener('click', () => setCurrentTime(getCurrentTime() + 10));
-      speedSelect.addEventListener('change', () => { audio.playbackRate = parseFloat(speedSelect.value) || 1; persistProgress(true); });
+      btnBack10.addEventListener('click', () => { haptic('selection'); setCurrentTime(getCurrentTime() - 10); });
+      btnFwd10.addEventListener('click', () => { haptic('selection'); setCurrentTime(getCurrentTime() + 10); });
+      speedSelect.addEventListener('change', () => { audio.playbackRate = parseFloat(speedSelect.value) || 1; updateMediaSessionPosition(); persistProgress(true); });
       volumeSlider.addEventListener('input', () => { audio.volume = parseFloat(volumeSlider.value); audio.muted = audio.volume === 0; });
       btnMute.addEventListener('click', () => { audio.muted = !audio.muted; volumeSlider.value = audio.muted ? '0' : String(audio.volume || 1); });
 
       btnOpenShort.addEventListener('click', () => { if (state.activeQuestion) openShortModal(state.activeQuestion); });
       document.getElementById('qTextBlock').addEventListener('click', () => { if (state.activeQuestion) openShortModal(state.activeQuestion); });
-      btnDismissQ.addEventListener('click', hideQuestionCard);
+      btnDismissQ.addEventListener('click', () => hideQuestionCard(false));
+
+      document.getElementById('btnRetryAudio').addEventListener('click', () => {
+        elAudioErrorBanner.classList.remove('visible');
+        if (!state.config && state.activeBookEntry) {
+          openBook(state.activeBookEntry);
+        } else {
+          loadChapter(state.chapterIndex, { autoplay: true, startTime: getCurrentTime() });
+        }
+      });
 
       document.getElementById('btnShortFullscreen').addEventListener('click', () => {
         try {
@@ -1688,8 +2034,11 @@
       tocBackdrop.addEventListener('click', closeToc);
       document.getElementById('btnResetProgress').addEventListener('click', () => {
         if (!state.config) return;
-        try { localStorage.removeItem(bookStorageKey(state.config.bookId || state.config.bookTitle)); } catch (_) {}
+        const id = state.config.bookId || state.config.bookTitle;
+        try { localStorage.removeItem(bookStorageKey(id)); } catch (_) {}
+        cloudRemoveItem(cloudKey(id));
         state.viewedQuestions.clear();
+        state.completedChapters.clear();
         elResumeBanner.classList.remove('visible');
         closeToc();
         loadChapter(0, { autoplay: false, startTime: 0 });
@@ -1707,9 +2056,20 @@
       });
 
       audio.addEventListener('timeupdate', onTimeUpdate);
+      audio.addEventListener('waiting', () => { state.isAudioBuffering = true; updatePlayIcons(); });
+      audio.addEventListener('playing', () => { state.isAudioBuffering = false; elAudioErrorBanner.classList.remove('visible'); updatePlayIcons(); });
+      audio.addEventListener('canplay', () => { state.isAudioBuffering = false; updatePlayIcons(); });
       audio.addEventListener('play', updatePlayIcons);
-      audio.addEventListener('pause', () => { updatePlayIcons(); persistProgress(true); });
+      audio.addEventListener('pause', () => { state.isAudioBuffering = false; updatePlayIcons(); persistProgress(true); });
       audio.addEventListener('ended', handleChapterEnded);
+      audio.addEventListener('error', () => {
+        state.isAudioBuffering = false;
+        updatePlayIcons();
+        if (state.config && !playerView.classList.contains('hidden')) {
+          elAudioErrorText.textContent = 'Не удалось загрузить аудиоглаву — проверьте интернет.';
+          elAudioErrorBanner.classList.add('visible');
+        }
+      });
       audio.addEventListener('progress', () => updateTimelineUI(getCurrentTime()));
 
       document.addEventListener('keydown', (e) => {
@@ -1725,7 +2085,7 @@
         else if (e.key === 'ArrowRight') setCurrentTime(getCurrentTime() + 10);
       });
 
-      // Boot: always load books.json catalog first -> show Library View by default (unless ?book= deep-link)
+      // ================= BOOT =================
       async function boot() {
         try {
           const resp = await fetch('./books.json', { cache: 'no-cache' });
@@ -1734,15 +2094,26 @@
           renderLibrary();
           syncTelegramNativeBars();
 
+          // Sync cross-device progress from Telegram CloudStorage (non-blocking)
+          syncAllBooksFromCloud(state.catalog.books || []).then((updated) => {
+            if (updated && !libraryView.classList.contains('hidden')) {
+              renderLibrary();
+            }
+          });
+
           const params = new URLSearchParams(window.location.search);
           const tgStartParam = (tgApp && tgApp.initDataUnsafe && tgApp.initDataUnsafe.start_param) || '';
           const deepId = params.get('book') || params.get('tgWebAppStartParam') || tgStartParam;
           if (deepId && state.catalog.books) {
             const match = state.catalog.books.find((b) => b.id === deepId && b.ready !== false);
-            if (match) openBook(match);
+            if (match) {
+              // Wait briefly for CloudStorage sync before opening deep-linked book
+              await syncAllBooksFromCloud([match]);
+              openBook(match);
+            }
           }
         } catch (err) {
-          elBooksGrid.innerHTML = `<div style="padding:18px;background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;color:var(--text-muted);">Не удалось загрузить каталог книг (books.json): ${err.message}</div>`;
+          elBooksGrid.innerHTML = `<div style="padding:18px;background:var(--bg-elev);border:1px solid var(--border);border-radius:14px;color:var(--text-muted);display:flex;flex-direction:column;gap:10px;"><div>Не удалось загрузить каталог книг: ${err.message}</div><button class="btn-primary-sm" style="align-self:flex-start" onclick="location.reload()">Повторить</button></div>`;
         }
       }
 

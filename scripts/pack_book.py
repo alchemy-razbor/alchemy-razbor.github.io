@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Reusable builder to package a new book into a GitHub Pages media repo
+and register it inside AlchemyRazbor Hub (books.json).
+
+Usage example:
+  python scripts/pack_book.py ^
+    --src "c:\\Users\\1\\Downloads\\GitHub\\Новая книга" ^
+    --out "c:\\Users\\1\\Downloads\\GitHub\\new-book-repo" ^
+    --slug "war-of-the-worlds" ^
+    --title "Война миров" ^
+    --author "Герберт Уэллс" ^
+    --org "alchemy-razbor" ^
+    --register-hub
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+from PIL import Image
+
+INTRO_SEC = 3.0
+GITHUB_FILE_LIMIT_MB = 100.0
+GITHUB_REPO_LIMIT_MB = 1024.0
+
+
+def ffprobe_duration(path: Path) -> float:
+    res = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
+        capture_output=True, text=True, check=True,
+    )
+    return round(float(res.stdout.strip()), 2)
+
+
+def convert_png_to_webp(args: tuple[Path, Path, int]) -> tuple[int, int]:
+    src, dst, quality = args
+    with Image.open(src) as im:
+        if im.mode not in ("RGB", "RGBA"):
+            im = im.convert("RGB")
+        im.save(dst, format="WEBP", quality=quality, method=4)
+    return src.stat().st_size, dst.stat().st_size
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Package a book for AlchemyRazbor GitHub Pages hub.")
+    ap.add_argument("--src", required=True, help="Source book folder (audio/, images/, optional data/, Shorts/, video/full.mp4)")
+    ap.add_argument("--out", required=True, help="Output repository directory for this book")
+    ap.add_argument("--slug", required=True, help="URL/repo slug, e.g. war-of-the-worlds")
+    ap.add_argument("--title", required=True, help="Book title")
+    ap.add_argument("--author", default="", help="Book author")
+    ap.add_argument("--description", default="", help="Short book description for Library card")
+    ap.add_argument("--org", default="alchemy-razbor", help="GitHub org/user hosting the book repo")
+    ap.add_argument("--quality", type=int, default=85, help="WebP quality (default: 85)")
+    ap.add_argument("--cover-slide", default="ch00_001.webp", help="Slide filename or source image to make og-cover.jpg from")
+    ap.add_argument("--register-hub", action="store_true", help="Add/update entry in ../books.json")
+    args = ap.parse_args()
+
+    src_root = Path(args.src)
+    out_root = Path(args.out)
+    chapters_dir = out_root / "media" / "chapters"
+    slides_dir = out_root / "media" / "slides"
+    shorts_dir = out_root / "media" / "shorts"
+    chapters_dir.mkdir(parents=True, exist_ok=True)
+    slides_dir.mkdir(parents=True, exist_ok=True)
+    shorts_dir.mkdir(parents=True, exist_ok=True)
+    (out_root / ".nojekyll").write_text("", encoding="utf-8")
+    (out_root / ".gitignore").write_text(".DS_Store\nThumbs.db\n.env\n*.log\n", encoding="utf-8")
+
+    # 1. Discover audio chapters
+    audio_src_dir = src_root / "audio"
+    audio_files = sorted(audio_src_dir.glob("*.mp3"))
+    if not audio_files:
+        raise SystemExit(f"No .mp3 files found in {audio_src_dir}")
+
+    # Load optional rich metadata
+    sections_path = src_root / "data" / "sections.json"
+    cues_path = src_root / "data" / "video_cues.json"
+    qtd_path = src_root / "data" / "question_times_debug.json"
+    sections = json.loads(sections_path.read_text(encoding="utf-8")) if sections_path.exists() else None
+    video_cues = json.loads(cues_path.read_text(encoding="utf-8")) if cues_path.exists() else None
+    qtd = json.loads(qtd_path.read_text(encoding="utf-8")) if qtd_path.exists() else None
+
+    # 2. Copy MP3s + collect slide conversion jobs
+    conv_jobs: list[tuple[Path, Path, int]] = []
+    chapter_meta: list[dict] = []
+
+    for idx, mp3_src in enumerate(audio_files):
+        dst_mp3 = chapters_dir / f"ch{idx:02d}.mp3"
+        shutil.copy2(mp3_src, dst_mp3)
+
+        dur = float(video_cues[str(idx)]["audio_duration"]) if (video_cues and str(idx) in video_cues) else ffprobe_duration(dst_mp3)
+        title = f"Раздел {idx}. {sections[idx]['title']}" if (sections and idx < len(sections)) else f"Глава {idx + 1}"
+        short_title = sections[idx]["title"] if (sections and idx < len(sections)) else f"Глава {idx + 1}"
+
+        # Slides for chapter
+        img_subdir = src_root / "images" / mp3_src.stem
+        slide_pngs = sorted(img_subdir.glob("*.png")) if img_subdir.exists() else []
+        slides: list[dict] = []
+
+        if video_cues and str(idx) in video_cues and slide_pngs:
+            for c in video_cues[str(idx)]["cues"]:
+                img_num = int(c["image"])
+                src_img = img_subdir / f"{img_num:02d}.png"
+                if src_img.exists():
+                    dst_webp = slides_dir / f"ch{idx:02d}_{img_num:03d}.webp"
+                    conv_jobs.append((src_img, dst_webp, args.quality))
+                    slides.append({
+                        "time": round(float(c["audio_start"]), 2),
+                        "src": f"media/slides/{dst_webp.name}",
+                        "title": c.get("title", f"Слайд {img_num}"),
+                    })
+        else:
+            step = dur / max(1, len(slide_pngs))
+            for j, src_img in enumerate(slide_pngs, 1):
+                dst_webp = slides_dir / f"ch{idx:02d}_{j:03d}.webp"
+                conv_jobs.append((src_img, dst_webp, args.quality))
+                slides.append({
+                    "time": round((j - 1) * step, 2),
+                    "src": f"media/slides/{dst_webp.name}",
+                    "title": f"Слайд {j}",
+                })
+
+        slides.sort(key=lambda x: x["time"])
+        if slides and slides[0]["time"] > 0:
+            slides[0]["time"] = 0.0
+
+        chapter_meta.append({
+            "id": f"ch{idx:02d}",
+            "number": idx,
+            "title": title,
+            "shortTitle": short_title,
+            "duration": round(dur, 2),
+            "audio": f"media/chapters/{dst_mp3.name}",
+            "slides": slides,
+            "questions": [],
+        })
+
+    # Convert PNG -> WebP in parallel
+    orig_img_b, webp_img_b = 0, 0
+    if conv_jobs:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(16, (os.cpu_count() or 4) * 2)) as ex:
+            for o_sz, w_sz in ex.map(convert_png_to_webp, conv_jobs):
+                orig_img_b += o_sz
+                webp_img_b += w_sz
+        print(f"Converted {len(conv_jobs)} slides to WebP (q={args.quality}): "
+              f"{orig_img_b/1048576:.1f} MB -> {webp_img_b/1048576:.1f} MB")
+
+    # 3. Copy optional Shorts MP4s & link questions
+    code_to_rel: dict[str, str] = {}
+    shorts_src_dir = src_root / "Shorts"
+    if shorts_src_dir.exists():
+        for p in sorted(shorts_src_dir.glob("*.mp4")):
+            m = re.match(r"^(\d+)\.(\d+)\b", p.name)
+            if m:
+                code = f"{m.group(1)}.{m.group(2)}"
+                clean_name = f"short_{m.group(1)}_{int(m.group(2)):02d}.mp4"
+                shutil.copy2(p, shorts_dir / clean_name)
+                code_to_rel[code] = f"media/shorts/{clean_name}"
+
+    if qtd and (src_root / "video" / "full.mp4").exists():
+        res = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_chapters", "-of", "json", str(src_root / "video" / "full.mp4")],
+            capture_output=True, text=True, encoding="utf-8", check=True,
+        )
+        ch_full_start = {}
+        for ch in json.loads(res.stdout)["chapters"]:
+            m = re.match(r"Раздел\s+(\d+)\.", ch["tags"]["title"])
+            if m:
+                ch_full_start[int(m.group(1))] = float(ch["start_time"])
+        titles_map = qtd.get("titles", {})
+        for row in qtd.get("rows", []):
+            sec = int(row["section"])
+            if sec >= len(chapter_meta) or sec not in ch_full_start:
+                continue
+            dur = chapter_meta[sec]["duration"]
+            rel_t = round(max(0.0, min(dur - 1.0, float(row["target_sec"]) - ch_full_start[sec] - INTRO_SEC)), 2)
+            yt_id = row.get("yt_id") or ""
+            code = str(row.get("shorts", "")).strip()
+            chapter_meta[sec]["questions"].append({
+                "id": f"q_{row['idx']:02d}",
+                "shortsCode": code,
+                "time": rel_t,
+                "question": titles_map.get(yt_id, "").strip() or row.get("anchor", "").strip(),
+                "anchor": row.get("anchor", "").strip(),
+                "shortSrc": code_to_rel.get(code),
+                "youtubeId": yt_id or None,
+                "youtubeUrl": f"https://youtu.be/{yt_id}" if yt_id else None,
+                "durationSec": 12,
+            })
+        for ch in chapter_meta:
+            ch["questions"].sort(key=lambda x: x["time"])
+
+    # 4. Write config.json
+    total_dur = round(sum(c["duration"] for c in chapter_meta), 2)
+    config = {
+        "bookId": args.slug,
+        "bookTitle": args.title,
+        "bookAuthor": args.author,
+        "totalDurationSec": total_dur,
+        "defaultQuestionDurationSec": 12,
+        "chapters": chapter_meta,
+    }
+    (out_root / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    # 5. Generate clean 1200x630 cover if missing
+    cover_dst = out_root / "og-cover.jpg"
+    if not cover_dst.exists():
+        sample_slide = slides_dir / args.cover_slide
+        if sample_slide.exists():
+            with Image.open(sample_slide) as im:
+                im = im.convert("RGB").resize((1200, 630), Image.Resampling.LANCZOS)
+                im.save(cover_dst, format="JPEG", quality=88, optimize=True, progressive=True)
+
+    # 6. Audit limits before Git push
+    all_files = [p for p in out_root.rglob("*") if p.is_file() and ".git" not in p.parts]
+    total_mb = sum(p.stat().st_size for p in all_files) / 1048576
+    over_100 = [(p.name, p.stat().st_size / 1048576) for p in all_files if p.stat().st_size > GITHUB_FILE_LIMIT_MB * 1048576]
+    total_q = sum(len(c["questions"]) for c in chapter_meta)
+
+    print(f"\n=== AUDIT SUMMARY for {args.slug} ===")
+    print(f"Chapters: {len(chapter_meta)} | Slides: {len(conv_jobs)} | Questions: {total_q}")
+    print(f"Total size: {total_mb:.2f} MB ({total_mb/1024:.3f} GB)")
+    if over_100:
+        print(f"WARNING: Files > 100 MB (blocked by GitHub): {over_100}")
+    if total_mb > GITHUB_REPO_LIMIT_MB:
+        print("WARNING: Repo exceeds GitHub Pages 1 GB recommended limit! Lower --quality or split media hosting.")
+
+    # 7. Optional registration into hub books.json
+    if args.register_hub:
+        hub_books_path = Path(__file__).resolve().parent.parent / "books.json"
+        catalog = json.loads(hub_books_path.read_text(encoding="utf-8"))
+        base_url = f"https://{args.org}.github.io/{args.slug}/"
+        total_min = round(total_dur / 60)
+        h, m = divmod(total_min, 60)
+        dur_txt = f"{h} ч {m} мин" if h else f"{m} мин"
+        entry = {
+            "id": args.slug,
+            "title": args.title,
+            "author": args.author,
+            "description": args.description or f"Интерактивный пересказ: {len(chapter_meta)} глав, {len(conv_jobs)} иллюстраций и {total_q} разборов Shorts.",
+            "cover": base_url + "og-cover.jpg",
+            "baseUrl": base_url,
+            "chaptersCount": len(chapter_meta),
+            "shortsCount": total_q,
+            "durationText": dur_txt,
+            "ready": True,
+        }
+        books = [b for b in catalog.get("books", []) if b.get("id") != args.slug]
+        books.append(entry)
+        catalog["books"] = books
+        hub_books_path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Registered '{args.slug}' in {hub_books_path}")
+
+
+if __name__ == "__main__":
+    main()
