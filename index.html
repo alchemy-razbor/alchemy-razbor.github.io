@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Алхимия разбора — Интерактивная библиотека книг</title>
+  <title>Алхимический разбор — Интерактивная библиотека книг</title>
   <meta name="description" content="Интерактивные пересказы книг с иллюстрациями, эффектом Кена Бёрнса и видеоразборами Shorts." />
   <meta name="theme-color" content="#0b0f19" />
   <link rel="canonical" href="https://alchemy-razbor.github.io/" />
@@ -12,8 +12,8 @@
   <!-- Open Graph / Telegram / VK link preview -->
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ru_RU" />
-  <meta property="og:site_name" content="Алхимия разбора" />
-  <meta property="og:title" content="Алхимия разбора — Интерактивная библиотека книг" />
+  <meta property="og:site_name" content="Алхимический разбор" />
+  <meta property="og:title" content="Алхимический разбор — Интерактивная библиотека книг" />
   <meta property="og:description" content="Выбирайте книгу и слушайте интерактивные пересказы с иллюстрациями и видеоразборами Shorts. Прогресс сохраняется автоматически." />
   <meta property="og:url" content="https://alchemy-razbor.github.io/" />
   <meta property="og:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
@@ -23,7 +23,7 @@
 
   <!-- Twitter / X Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Алхимия разбора — Интерактивная библиотека книг" />
+  <meta name="twitter:title" content="Алхимический разбор — Интерактивная библиотека книг" />
   <meta name="twitter:description" content="Интерактивные пересказы книг с иллюстрациями и Shorts." />
   <meta name="twitter:image" content="https://alchemy-razbor.github.io/og-cover.jpg" />
 
@@ -641,7 +641,7 @@
     <header class="library-header">
       <div class="library-brand">
         <span class="library-eyebrow">Интерактивная библиотека</span>
-        <h1 id="libraryTitle" class="library-title">Алхимия разбора</h1>
+        <h1 id="libraryTitle" class="library-title">Алхимический разбор</h1>
         <div id="librarySubtitle" class="library-subtitle">Выберите книгу, чтобы начать или продолжить прослушивание</div>
       </div>
       <span id="libraryCountPill" class="library-count-pill">Загрузка…</span>
@@ -1599,7 +1599,7 @@
       function initPlayerWithConfig(cfg) {
         state.config = cfg;
         elBookTitle.textContent = cfg.bookTitle || 'Книга';
-        document.title = (cfg.bookTitle || 'Плеер') + ' — Алхимия разбора';
+        document.title = (cfg.bookTitle || 'Плеер') + ' — Алхимический разбор';
 
         const saved = loadBookProgressById(cfg.bookId || cfg.bookTitle);
         state.viewedQuestions = new Set((saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions : []);
