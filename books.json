@@ -13,6 +13,18 @@
       "shortsCount": 36,
       "durationText": "2 ч 19 мин",
       "ready": true
+    },
+    {
+      "id": "war-of-the-worlds",
+      "title": "Война миров",
+      "author": "Герберт Уэллс, 1897–1898",
+      "description": "Марсиане высаживаются в тихих пригородах Лондона — и за считанные дни рушится всё, во что верила викторианская Англия. Подробный пересказ романа с 49 кругами вопросов: ведущий останавливает рассказ и предлагает подумать над темой.",
+      "cover": "https://alchemy-razbor.github.io/war-of-the-worlds/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/war-of-the-worlds/",
+      "chaptersCount": 33,
+      "shortsCount": 0,
+      "durationText": "2 ч 51 мин",
+      "ready": true
     }
   ]
 }

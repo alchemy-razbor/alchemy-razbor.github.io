@@ -108,7 +108,11 @@ def main() -> None:
         else:
             mp3_jobs.append((mp3_src, dst_mp3, args.audio_bitrate))
 
-        dur = float(video_cues[str(idx)]["audio_duration"]) if (video_cues and str(idx) in video_cues) else ffprobe_duration(mp3_src)
+        cue_entry = None
+        if video_cues:
+            cue_entry = video_cues.get(mp3_src.stem) or video_cues.get(str(idx))
+
+        dur = float(cue_entry.get("audio_duration_exact") or cue_entry["audio_duration"]) if cue_entry else ffprobe_duration(mp3_src)
         title = f"Раздел {idx}. {sections[idx]['title']}" if (sections and idx < len(sections)) else f"Глава {idx + 1}"
         short_title = sections[idx]["title"] if (sections and idx < len(sections)) else f"Глава {idx + 1}"
 
@@ -117,17 +121,23 @@ def main() -> None:
         slide_pngs = sorted(img_subdir.glob("*.png")) if img_subdir.exists() else []
         slides: list[dict] = []
 
-        if video_cues and str(idx) in video_cues and slide_pngs:
-            for c in video_cues[str(idx)]["cues"]:
-                img_num = int(c["image"])
+        if cue_entry and cue_entry.get("cues") and slide_pngs:
+            raw_cues = cue_entry["cues"]
+            first_raw_start = float(raw_cues[0].get("audio_start", raw_cues[0].get("start", 0.0)))
+            last_raw_end = float(raw_cues[-1].get("end", dur))
+            shift_sec = 3.0 if (first_raw_start >= 2.5 and abs((last_raw_end - 3.0) - dur) < 0.5) else 0.0
+
+            for c in raw_cues:
+                img_num = int(c.get("image", c.get("frame")))
                 src_img = img_subdir / f"{img_num:02d}.png"
                 if src_img.exists():
                     dst_webp = slides_dir / f"ch{idx:02d}_{img_num:03d}.webp"
                     conv_jobs.append((src_img, dst_webp, args.quality))
+                    t_val = float(c.get("audio_start", c.get("start", 0.0))) - shift_sec
                     slides.append({
-                        "time": round(float(c["audio_start"]), 2),
+                        "time": round(max(0.0, t_val), 2),
                         "src": f"media/slides/{dst_webp.name}",
-                        "title": c.get("title", f"Слайд {img_num}"),
+                        "title": c.get("title") or c.get("title_ru") or f"Слайд {img_num}",
                     })
         else:
             step = dur / max(1, len(slide_pngs))
