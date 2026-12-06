@@ -232,14 +232,62 @@ def main() -> None:
     }
     (out_root / "config.json").write_text(json.dumps(config, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 5. Generate clean 1200x630 cover if missing
+    # 5. Generate aspect-correct 1200x630 cover (center cover-crop, zero stretching) if missing
     cover_dst = out_root / "og-cover.jpg"
     if not cover_dst.exists():
         sample_slide = slides_dir / args.cover_slide
         if sample_slide.exists():
             with Image.open(sample_slide) as im:
-                im = im.convert("RGB").resize((1200, 630), Image.Resampling.LANCZOS)
+                im = im.convert("RGB")
+                target_w, target_h = 1200, 630
+                target_ratio = target_w / target_h
+                src_ratio = im.width / im.height
+                if src_ratio > target_ratio:
+                    new_w = int(im.height * target_ratio)
+                    left = (im.width - new_w) // 2
+                    im = im.crop((left, 0, left + new_w, im.height))
+                else:
+                    new_h = int(im.width / target_ratio)
+                    top = max(0, int((im.height - new_h) * 0.25))
+                    im = im.crop((0, top, im.width, top + new_h))
+                im = im.resize((target_w, target_h), Image.Resampling.LANCZOS)
                 im.save(cover_dst, format="JPEG", quality=88, optimize=True, progressive=True)
+
+    # 5b. Generate lightweight redirect index.html pointing to unified hub player (preserving book OG tags)
+    hub_book_url = f"https://{args.org}.github.io/?book={args.slug}"
+    book_url = f"https://{args.org}.github.io/{args.slug}/"
+    desc_text = args.description or f"Интерактивный пересказ: {len(chapter_meta)} глав, {len(conv_jobs)} иллюстраций и {sum(len(c['questions']) for c in chapter_meta)} разборов Shorts."
+    redirect_html = f"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{args.title} — Алхимический разбор</title>
+  <meta name="description" content="{desc_text}" />
+  <meta name="theme-color" content="#0b0f19" />
+  <link rel="canonical" href="{hub_book_url}" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ru_RU" />
+  <meta property="og:site_name" content="Алхимический разбор" />
+  <meta property="og:title" content="{args.title}{(' — ' + args.author) if args.author else ''}" />
+  <meta property="og:description" content="{desc_text}" />
+  <meta property="og:url" content="{book_url}" />
+  <meta property="og:image" content="{book_url}og-cover.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta http-equiv="refresh" content="0; url={hub_book_url}" />
+  <script>window.location.replace({json.dumps(hub_book_url)});</script>
+</head>
+<body style="margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#0b0f19;color:#eef2f8;font-family:sans-serif;text-align:center;padding:20px;">
+  <div>
+    <div>Открываем «{args.title}» в плеере Алхимического разбора…</div>
+    <a href="{hub_book_url}" style="display:inline-block;margin-top:14px;padding:11px 20px;border-radius:10px;background:#e8b86d;color:#14110b;font-weight:700;text-decoration:none;">Перейти к книге</a>
+  </div>
+</body>
+</html>
+"""
+    (out_root / "index.html").write_text(redirect_html, encoding="utf-8")
 
     # 6. Audit limits before Git push
     all_files = [p for p in out_root.rglob("*") if p.is_file() and ".git" not in p.parts]
