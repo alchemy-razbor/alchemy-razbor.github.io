@@ -1310,11 +1310,19 @@
       }
 
       // ================= LIBRARY VIEW =================
-      function pluralBooks(n) {
-        if (n % 10 === 1 && n % 100 !== 11) return `${n} книга`;
-        if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) return `${n} книги`;
-        return `${n} книг`;
+      function pluralRu(n, one, few, many) {
+        const abs = Math.abs(Math.trunc(Number(n) || 0));
+        const mod100 = abs % 100;
+        const mod10 = abs % 10;
+        if (mod10 === 1 && mod100 !== 11) return `${abs} ${one}`;
+        if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${abs} ${few}`;
+        return `${abs} ${many}`;
       }
+      const pluralBooks = (n) => pluralRu(n, 'книга', 'книги', 'книг');
+      const pluralChapters = (n) => pluralRu(n, 'глава', 'главы', 'глав');
+      const pluralSections = (n) => pluralRu(n, 'раздел', 'раздела', 'разделов');
+      const pluralSlides = (n) => pluralRu(n, 'слайд', 'слайда', 'слайдов');
+      const pluralShorts = (n) => pluralRu(n, 'Short', 'Shorts', 'Shorts');
 
       function computeBookPercent(book, saved) {
         if (!saved) return 0;
@@ -1376,8 +1384,9 @@
               <div class="book-card-title"></div>
               <div class="book-card-desc"></div>
               <div class="book-card-stats">
-                ${book.chaptersCount ? `<span class="stat-chip">${book.chaptersCount} глав</span>` : ''}
-                ${book.shortsCount ? `<span class="stat-chip">${book.shortsCount} Shorts</span>` : ''}
+                ${book.chaptersCount ? `<span class="stat-chip">${pluralChapters(book.chaptersCount)}</span>` : ''}
+                ${book.slidesCount ? `<span class="stat-chip">${pluralSlides(book.slidesCount)}</span>` : ''}
+                ${book.shortsCount ? `<span class="stat-chip">${pluralShorts(book.shortsCount)}</span>` : ''}
                 ${book.durationText ? `<span class="stat-chip">${book.durationText}</span>` : ''}
               </div>
               ${progressHtml}
@@ -1900,7 +1909,8 @@
         tocList.innerHTML = '';
         const chs = state.config.chapters;
         const doneCount = state.completedChapters.size;
-        tocMeta.textContent = `${chs.length} разделов · прослушано ${doneCount}/${chs.length} · ${getTotalQuestionsCount()} Shorts`;
+        const totalQ = getTotalQuestionsCount();
+        tocMeta.textContent = `${pluralSections(chs.length)} · прослушано ${doneCount}/${chs.length}` + (totalQ ? ` · ${pluralShorts(totalQ)}` : '');
         const totalSec = state.config.totalDurationSec || chs.reduce((s, c) => s + (c.duration || 0), 0);
         tocTotalDuration.textContent = 'Всего: ' + fmtHumanDuration(totalSec);
 
@@ -1912,7 +1922,7 @@
           const qs = ch.questions || [];
           const viewedInCh = qs.filter((q) => state.viewedQuestions.has(q.id)).length;
           const qTag = qs.length > 0
-            ? `<span class="toc-q-tag${viewedInCh === qs.length ? ' all-viewed' : ''}">${viewedInCh}/${qs.length} Shorts</span>` : '';
+            ? `<span class="toc-q-tag${viewedInCh === qs.length ? ' all-viewed' : ''}">${viewedInCh}/${pluralShorts(qs.length)}</span>` : '';
           const checkHtml = isDone ? '<span class="toc-check" title="Прослушано">✓</span>' : '';
           item.innerHTML = `<div class="toc-item-title"></div><div class="toc-item-meta"><span class="toc-dur-row">${checkHtml}<span>${fmtTime(ch.duration || 0)}</span></span>${qTag}</div>`;
           item.querySelector('.toc-item-title').textContent = ch.title;
