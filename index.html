@@ -808,7 +808,7 @@
     </section>
   </div>
 
-  <audio id="audioPlayer" preload="metadata"></audio>
+  <audio id="audioPlayer" preload="auto" playsinline></audio>
 
   <!-- TOC Drawer -->
   <div id="tocBackdrop" class="overlay-backdrop"></div>
@@ -1055,6 +1055,11 @@
         savedShortReturnChapter: 0,
         isSeeking: false,
         isAudioBuffering: false,
+        pendingBufferPlay: false,
+        bufferWaitTimer: null,
+        audioBlobCache: new Map(), // resolvedUrl -> blobUrl (LRU, max 3 chapters)
+        audioPrefetchInFlight: new Set(),
+        loadToken: 0,
         lastPersistTs: 0,
         lastCloudPersistTs: 0
       };
@@ -1247,15 +1252,152 @@
         updateMediaSessionPosition();
       }
 
-      function playMedia() {
-        elAudioErrorBanner.classList.remove('visible');
-        audio.play().catch(() => {});
+      function getBufferedAheadSec() {
+        try {
+          if (!audio.buffered || audio.buffered.length === 0) return 0;
+          const t = getCurrentTime();
+          for (let i = 0; i < audio.buffered.length; i++) {
+            const start = audio.buffered.start(i);
+            const end = audio.buffered.end(i);
+            if (t >= start - 0.5 && t <= end + 0.1) {
+              return Math.max(0, end - t);
+            }
+          }
+        } catch (_) {}
+        return 0;
       }
-      function pauseMedia() { audio.pause(); }
+
+      function hasEnoughBuffer(minSec) {
+        const dur = getDuration();
+        const t = getCurrentTime();
+        if (dur > 0 && dur - t <= minSec + 0.5) return audio.readyState >= 3;
+        if (audio.readyState >= 4) return true;
+        return audio.readyState >= 3 && getBufferedAheadSec() >= minSec;
+      }
+
+      function cancelPendingBufferPlay() {
+        state.pendingBufferPlay = false;
+        if (state.bufferWaitTimer) {
+          clearTimeout(state.bufferWaitTimer);
+          state.bufferWaitTimer = null;
+        }
+      }
+
+      function clearAudioBlobCache() {
+        state.audioBlobCache.forEach((blobUrl) => {
+          try { URL.revokeObjectURL(blobUrl); } catch (_) {}
+        });
+        state.audioBlobCache.clear();
+        state.audioPrefetchInFlight.clear();
+      }
+
+      function prefetchChapterAudio(chIndex) {
+        if (!state.config || chIndex < 0 || chIndex >= state.config.chapters.length) return;
+        const ch = state.config.chapters[chIndex];
+        if (!ch || !ch.audio) return;
+        const url = resolveAsset(ch.audio);
+        if (!url || state.audioBlobCache.has(url) || state.audioPrefetchInFlight.has(url)) return;
+        state.audioPrefetchInFlight.add(url);
+        const bookSnapshot = state.bookBaseUrl;
+        fetch(url, { mode: 'cors', cache: 'force-cache' })
+          .then((resp) => (resp.ok ? resp.blob() : null))
+          .then((blob) => {
+            state.audioPrefetchInFlight.delete(url);
+            if (!blob || state.bookBaseUrl !== bookSnapshot) return;
+            // Keep max 3 chapters in RAM (~8-10 MB)
+            while (state.audioBlobCache.size >= 3) {
+              const oldestKey = state.audioBlobCache.keys().next().value;
+              const oldestBlob = state.audioBlobCache.get(oldestKey);
+              state.audioBlobCache.delete(oldestKey);
+              if (oldestBlob && audio.src !== oldestBlob) {
+                try { URL.revokeObjectURL(oldestBlob); } catch (_) {}
+              }
+            }
+            state.audioBlobCache.set(url, URL.createObjectURL(blob));
+          })
+          .catch(() => { state.audioPrefetchInFlight.delete(url); });
+      }
+
+      function startAudioPlayNow() {
+        cancelPendingBufferPlay();
+        state.isAudioBuffering = false;
+        if (parseFloat(volumeSlider.value) > 0) audio.muted = false;
+        const rate = parseFloat(speedSelect.value) || 1;
+        if (Math.abs(audio.playbackRate - rate) > 0.001) audio.playbackRate = rate;
+        audio.play().catch(() => {
+          state.isAudioBuffering = false;
+          updatePlayIcons();
+        });
+      }
+
+      function playMedia(opts) {
+        opts = opts || {};
+        elAudioErrorBanner.classList.remove('visible');
+        const fromUserGesture = !!opts.fromUserGesture;
+        const isBlobSrc = typeof audio.src === 'string' && audio.src.startsWith('blob:');
+
+        // If already cached in RAM (blob:) or >= 4s buffered, play immediately with zero stutter
+        if (isBlobSrc || hasEnoughBuffer(4.0)) {
+          startAudioPlayNow();
+          return;
+        }
+
+        // Otherwise buffer cleanly (4s ahead or max 3s wait) while showing spinner
+        cancelPendingBufferPlay();
+        state.pendingBufferPlay = true;
+        state.isAudioBuffering = true;
+        updatePlayIcons();
+
+        // Preserve iOS/Telegram WebView autoplay unlock during user gesture
+        if (fromUserGesture) {
+          const prevMuted = audio.muted;
+          audio.muted = true;
+          const unlockPromise = audio.play();
+          if (unlockPromise && typeof unlockPromise.then === 'function') {
+            unlockPromise.then(() => {
+              if (state.pendingBufferPlay) {
+                audio.pause();
+                audio.muted = prevMuted;
+              } else {
+                audio.muted = prevMuted;
+              }
+            }).catch(() => { audio.muted = prevMuted; });
+          } else {
+            audio.muted = prevMuted;
+          }
+        }
+
+        const checkBufferAndStart = () => {
+          if (!state.pendingBufferPlay) return;
+          if (hasEnoughBuffer(4.0)) {
+            audio.removeEventListener('progress', checkBufferAndStart);
+            audio.removeEventListener('canplay', checkBufferAndStart);
+            audio.removeEventListener('canplaythrough', checkBufferAndStart);
+            startAudioPlayNow();
+          }
+        };
+
+        audio.addEventListener('progress', checkBufferAndStart);
+        audio.addEventListener('canplay', checkBufferAndStart);
+        audio.addEventListener('canplaythrough', checkBufferAndStart);
+        state.bufferWaitTimer = setTimeout(() => {
+          audio.removeEventListener('progress', checkBufferAndStart);
+          audio.removeEventListener('canplay', checkBufferAndStart);
+          audio.removeEventListener('canplaythrough', checkBufferAndStart);
+          if (state.pendingBufferPlay) startAudioPlayNow();
+        }, 3000);
+      }
+
+      function pauseMedia() {
+        cancelPendingBufferPlay();
+        state.isAudioBuffering = false;
+        audio.pause();
+        updatePlayIcons();
+      }
 
       function updatePlayIcons() {
         const playing = isPlaying();
-        if (state.isAudioBuffering && !audio.paused) {
+        if (state.isAudioBuffering && (state.pendingBufferPlay || !audio.paused)) {
           iconPlay.style.display = 'none';
           iconPause.style.display = 'none';
           iconLoading.style.display = 'inline-block';
@@ -1436,6 +1578,7 @@
         state.activeBookEntry = book;
         state.bookBaseUrl = book.baseUrl.endsWith('/') ? book.baseUrl : (book.baseUrl + '/');
         state.preloadedSrcs.clear();
+        clearAudioBlobCache();
         state.activeSlideIndex = -1;
         state.pendingNextChapter = false;
         elAudioErrorBanner.classList.remove('visible');
@@ -1528,8 +1671,16 @@
         elSlideCaption.textContent = slide.title || ch.shortTitle || ch.title;
         elSlideCounter.textContent = `Слайд ${clamped + 1} / ${ch.slides.length}`;
 
-        for (let offset = 1; offset <= 2; offset++) {
-          if (ch.slides[clamped + offset]) preloadSlide(ch.slides[clamped + offset].src);
+        const scheduleSlidePreloads = () => {
+          for (let offset = 1; offset <= 2; offset++) {
+            if (ch.slides[clamped + offset]) preloadSlide(ch.slides[clamped + offset].src);
+          }
+        };
+        // Avoid competing with MP3 initial buffer at chapter start
+        if (clamped === 0 && audio.readyState < 3) {
+          setTimeout(scheduleSlidePreloads, 1800);
+        } else {
+          scheduleSlidePreloads();
         }
       }
 
@@ -1826,8 +1977,10 @@
           });
         }
 
-        audio.src = resolveAsset(ch.audio);
-        audio.playbackRate = parseFloat(speedSelect.value) || 1;
+        const myToken = ++state.loadToken;
+        const resolvedAudioUrl = resolveAsset(ch.audio);
+        const cachedBlobUrl = state.audioBlobCache.get(resolvedAudioUrl);
+        audio.src = cachedBlobUrl || resolvedAudioUrl;
         audio.load();
 
         elTimeDuration.textContent = fmtTime(ch.duration || 0);
@@ -1842,13 +1995,23 @@
 
         const onReady = () => {
           audio.removeEventListener('loadedmetadata', onReady);
+          if (state.loadToken !== myToken) return;
           elTimeDuration.textContent = fmtTime(getDuration());
           renderTimelineMarkers();
+          const rate = parseFloat(speedSelect.value) || 1;
+          if (Math.abs(audio.playbackRate - rate) > 0.001) audio.playbackRate = rate;
           if (startTime > 0 && startTime < getDuration()) audio.currentTime = startTime;
           updateMediaSessionPosition();
           if (shouldAutoplay) playMedia();
         };
         audio.addEventListener('loadedmetadata', onReady);
+
+        // Background-cache next chapter into RAM once current chapter starts loading
+        if (clamped + 1 < state.config.chapters.length) {
+          setTimeout(() => {
+            if (state.loadToken === myToken) prefetchChapterAudio(clamped + 1);
+          }, 4000);
+        }
 
         if (!opts.skipPersist) persistProgress(true);
       }
@@ -2006,7 +2169,7 @@
           hideQuestionCard(false);
           return;
         }
-        if (isPlaying()) pauseMedia(); else playMedia();
+        if (isPlaying() || state.pendingBufferPlay) pauseMedia(); else playMedia({ fromUserGesture: true });
       });
       btnPrevCh.addEventListener('click', () => {
         if (state.chapterIndex > 0) {
@@ -2093,7 +2256,11 @@
           trackEvent('/book/' + (state.config.bookId || 'book') + '/' + (ch ? ch.id : 'ch'), ch ? ch.title : '', true);
         }
       });
-      audio.addEventListener('pause', () => { state.isAudioBuffering = false; updatePlayIcons(); persistProgress(true); });
+      audio.addEventListener('pause', () => {
+        if (!state.pendingBufferPlay) state.isAudioBuffering = false;
+        updatePlayIcons();
+        if (!state.pendingBufferPlay) persistProgress(true);
+      });
       audio.addEventListener('ended', handleChapterEnded);
       audio.addEventListener('error', () => {
         state.isAudioBuffering = false;
