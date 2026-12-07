@@ -1800,26 +1800,29 @@
           elChapterQuestionsStrip.classList.remove('hidden');
           const lbl = document.createElement('span');
           lbl.className = 'strip-label';
-          lbl.textContent = 'Вопросы главы:';
+          lbl.textContent = 'Видеоразборы Shorts в этой главе:';
           elChapterQuestionsStrip.appendChild(lbl);
 
           qs.forEach((q) => {
             const pill = document.createElement('button');
             pill.type = 'button';
             pill.className = 'q-pill' + (state.viewedQuestions.has(q.id) ? ' viewed' : '');
-            pill.innerHTML = `<span class="q-pill-time">${fmtTime(q.time)}</span><span class="q-pill-text"></span>`;
+            const codeBadge = q.shortsCode ? `<span class="circle-num-badge">${q.shortsCode}</span>` : '';
+            pill.innerHTML = `<span class="q-pill-time">${fmtTime(q.time)}</span>${codeBadge}<span class="q-pill-text"></span>`;
             pill.querySelector('.q-pill-text').textContent = q.question;
             pill.addEventListener('click', () => openShortModal(q));
             elChapterQuestionsStrip.appendChild(pill);
           });
-          return;
         }
 
         if (cs.length) {
           elChapterQuestionsStrip.classList.remove('hidden');
           const lbl = document.createElement('span');
           lbl.className = 'strip-label';
-          lbl.textContent = `Отсылки к кругам вопросов в этой главе (${cs.length}):`;
+          if (qs.length) lbl.style.marginTop = '6px';
+          lbl.textContent = qs.length
+            ? `Другие круги в этой главе (${cs.length}, видео скоро):`
+            : `Отсылки к кругам вопросов в этой главе (${cs.length}):`;
           elChapterQuestionsStrip.appendChild(lbl);
 
           cs.forEach((c, idx) => {
@@ -1839,17 +1842,18 @@
 
           const note = document.createElement('div');
           note.className = 'strip-note';
-          note.textContent = 'Нажмите на круг, чтобы перейти к реплике ведущего. Видеоразборы Shorts появятся позже.';
+          note.textContent = 'Нажмите на круг, чтобы перейти к реплике ведущего. Видеоразборы Shorts по этим кругам появятся позже.';
           elChapterQuestionsStrip.appendChild(note);
-          return;
         }
 
-        elChapterQuestionsStrip.classList.add('hidden');
+        if (!qs.length && !cs.length) {
+          elChapterQuestionsStrip.classList.add('hidden');
+        }
       }
 
       function highlightActiveCircles(t) {
         const ch = currentChapter();
-        if (!ch || (ch.questions && ch.questions.length) || !ch.circles || !ch.circles.length) return;
+        if (!ch || !ch.circles || !ch.circles.length) return;
         const pills = elChapterQuestionsStrip.querySelectorAll('.q-pill.circle-ref');
         pills.forEach((pill, i) => {
           const c = ch.circles[i];
