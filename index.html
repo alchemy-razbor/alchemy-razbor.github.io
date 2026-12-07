@@ -652,6 +652,13 @@
       .q-title { font-size: 14.5px; }
       .btn-open-short { width: 100%; justify-content: center; }
     }
+    .apk-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 11px 14px; border-radius: 13px; background: linear-gradient(135deg, rgba(232, 184, 109, 0.11), rgba(18, 24, 38, 0.96)); border: 1px solid rgba(232, 184, 109, 0.32); }
+    .apk-banner.hidden { display: none; }
+    .apk-banner-info { display: flex; flex-direction: column; gap: 2px; min-width: 200px; flex: 1; }
+    .apk-banner-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+    .apk-banner-sub { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+    .btn-apk-dl { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border-radius: 10px; background: var(--accent); color: #14110b; font-weight: 700; font-size: 12.5px; text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+    .btn-apk-dl:hover { filter: brightness(1.06); }
   </style>
 </head>
 <body>
@@ -665,6 +672,16 @@
       </div>
       <span id="libraryCountPill" class="library-count-pill">Загрузка…</span>
     </header>
+    <div id="apkBanner" class="apk-banner" role="region" aria-label="Android-приложение Визор">
+      <div class="apk-banner-info">
+        <div class="apk-banner-title">Приложение «Визор» для Android</div>
+        <div class="apk-banner-sub">Фоновый звук при выключенном экране и офлайн-скачивание книг (APK, 3.9 МБ)</div>
+      </div>
+      <a id="btnDownloadApk" class="btn-apk-dl" href="https://alchemy-razbor.github.io/download/vizor-android.apk" download="Vizor-1.0.1.apk">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Скачать APK</span>
+      </a>
+    </div>
     <section id="booksGrid" class="books-grid" aria-label="Список книг"></section>
   </div>
 
@@ -2264,6 +2281,20 @@
       elTimelineWrap.addEventListener('pointerup', (e) => { if (state.isSeeking) { state.isSeeking = false; seekFromClientX(e.clientX); } });
 
       document.getElementById('btnBackLibrary').addEventListener('click', showLibraryView);
+      const elApkBanner = document.getElementById('apkBanner');
+      const btnDownloadApk = document.getElementById('btnDownloadApk');
+      if (elApkBanner && /iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+        elApkBanner.classList.add('hidden');
+      }
+      if (btnDownloadApk) {
+        btnDownloadApk.addEventListener('click', (e) => {
+          trackEvent('/download/vizor-android-apk', 'Download Vizor Android APK', true);
+          if (isInsideTelegram && tgApp && typeof tgApp.openLink === 'function') {
+            e.preventDefault();
+            tgApp.openLink('https://alchemy-razbor.github.io/download/vizor-android.apk');
+          }
+        });
+      }
       btnPlay.addEventListener('click', () => {
         haptic('impact', 'light');
         elResumeBanner.classList.remove('visible');
