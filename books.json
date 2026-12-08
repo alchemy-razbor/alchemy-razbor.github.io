@@ -25,6 +25,18 @@
       "shortsCount": 51,
       "durationText": "2 ч 51 мин",
       "ready": true
+    },
+    {
+      "id": "the-invisible-man",
+      "title": "Человек-невидимка",
+      "author": "Герберт Уэллс, 1897",
+      "description": "В зимнюю метель в тихую английскую деревню приходит забинтованный незнакомец в тёмных очках — и вскоре его тайна переворачивает всю округу. Подробный пересказ романа с 46 кругами вопросов: ведущий останавливает рассказ и предлагает подумать над темой.",
+      "cover": "https://alchemy-razbor.github.io/the-invisible-man/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/the-invisible-man/",
+      "chaptersCount": 30,
+      "shortsCount": 0,
+      "durationText": "2 ч 45 мин",
+      "ready": true
     }
   ]
 }

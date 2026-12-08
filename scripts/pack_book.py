@@ -128,8 +128,12 @@ def main() -> None:
             shift_sec = 3.0 if (first_raw_start >= 2.5 and abs((last_raw_end - 3.0) - dur) < 0.5) else 0.0
 
             for c in raw_cues:
-                img_num = int(c.get("image", c.get("frame")))
+                img_num = int(c.get("image") or c.get("frame") or c.get("index"))
                 src_img = img_subdir / f"{img_num:02d}.png"
+                if not src_img.exists():
+                    matches = sorted(img_subdir.glob(f"{img_num:02d}_*.png"))
+                    if matches:
+                        src_img = matches[0]
                 if src_img.exists():
                     dst_webp = slides_dir / f"ch{idx:02d}_{img_num:03d}.webp"
                     conv_jobs.append((src_img, dst_webp, args.quality))
