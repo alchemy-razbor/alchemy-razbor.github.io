@@ -295,6 +295,226 @@
       filter: none;
     }
 
+    /* Collapsible Author Catalog */
+    .books-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .author-group {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .author-group-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      text-align: left;
+      background: transparent;
+      transition: background 0.15s;
+    }
+    .author-group-header:hover { background: rgba(255, 255, 255, 0.03); }
+    .author-group-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .author-chevron {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .author-group.open .author-chevron { transform: rotate(90deg); }
+    .author-group-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .author-group-count {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(232, 184, 109, 0.28);
+      padding: 2px 9px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .author-books-list {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 2px 12px 12px 24px;
+      border-top: 1px solid var(--border);
+      position: relative;
+    }
+    .author-group.open .author-books-list { display: flex; }
+    .author-books-list::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 10px;
+      bottom: 14px;
+      width: 2px;
+      border-radius: 2px;
+      background: rgba(232, 184, 109, 0.22);
+    }
+    .catalog-book-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .catalog-book-item:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+    }
+    .catalog-book-item.coming-soon { opacity: 0.7; }
+    .catalog-book-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 10px;
+      cursor: pointer;
+    }
+    .catalog-book-thumb-wrap {
+      position: relative;
+      width: 92px;
+      aspect-ratio: 16 / 9;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #070b14;
+      flex-shrink: 0;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .catalog-book-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .catalog-book-pct {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: rgba(8, 12, 22, 0.86);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .catalog-book-pct.done { color: var(--success); }
+    .catalog-book-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .catalog-book-title-line {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .catalog-book-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+    }
+    .catalog-book-year {
+      font-size: 11px;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+    .catalog-book-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .catalog-book-progress-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .catalog-mini-bar {
+      flex: 1;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+    }
+    .catalog-mini-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #d89b44, var(--accent));
+    }
+    .catalog-book-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .btn-book-info {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-book-info:hover { color: var(--accent); border-color: var(--border-strong); }
+    .catalog-book-arrow {
+      color: var(--accent);
+      font-size: 18px;
+      font-weight: 700;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .catalog-book-details {
+      display: none;
+      padding: 0 11px 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .catalog-book-item.expanded .catalog-book-details { display: block; padding-top: 8px; }
+    .catalog-resume-note {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--accent);
+    }
+
     /* ================= VIEW 2: BOOK PLAYER ================= */
     .topbar {
       display: flex;
@@ -1498,6 +1718,31 @@
         return Math.min(99, Math.max(1, Math.round(rawPct)));
       }
 
+      function extractAuthorGroup(book) {
+        if (book.authorGroup && String(book.authorGroup).trim()) return String(book.authorGroup).trim();
+        const raw = (book.author || '').trim();
+        if (!raw) return 'Другие книги';
+        return raw.split(',')[0].trim() || raw;
+      }
+
+      function extractBookYear(book) {
+        if (book.year) return String(book.year).trim();
+        const raw = (book.author || '').trim();
+        const parts = raw.split(',');
+        return parts.length > 1 ? parts.slice(1).join(',').trim() : '';
+      }
+
+      function loadCollapsedAuthors() {
+        try {
+          const raw = localStorage.getItem('alchemy_collapsed_authors_v1');
+          return new Set(raw ? JSON.parse(raw) : []);
+        } catch (_) { return new Set(); }
+      }
+
+      function saveCollapsedAuthors(set) {
+        try { localStorage.setItem('alchemy_collapsed_authors_v1', JSON.stringify(Array.from(set))); } catch (_) {}
+      }
+
       function renderLibrary() {
         if (!state.catalog) return;
         elLibraryTitle.textContent = state.catalog.libraryTitle || 'Алхимический разбор';
@@ -1506,70 +1751,135 @@
         const readyCount = books.filter((b) => b.ready !== false).length;
         elLibraryCountPill.textContent = pluralBooks(readyCount);
 
-        elBooksGrid.innerHTML = '';
+        // Group books by author preserving catalog order
+        const groups = [];
+        const groupMap = new Map();
         books.forEach((book) => {
-          const isReady = book.ready !== false;
-          const saved = loadBookProgressById(book.id);
-          const hasProgress = Boolean(saved && (
-            saved.chapterIndex > 0 ||
-            (saved.currentTime && saved.currentTime > 3) ||
-            (saved.viewedQuestions && saved.viewedQuestions.length > 0) ||
-            (saved.completedChapters && saved.completedChapters.length > 0)
-          ));
-          const pct = hasProgress ? computeBookPercent(book, saved) : 0;
-          const viewedCount = (saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions.length : 0;
+          const authorName = extractAuthorGroup(book);
+          if (!groupMap.has(authorName)) {
+            const g = { author: authorName, books: [] };
+            groupMap.set(authorName, g);
+            groups.push(g);
+          }
+          groupMap.get(authorName).books.push(book);
+        });
 
-          const card = document.createElement('article');
-          card.className = 'book-card' + (isReady ? '' : ' coming-soon');
+        const collapsedSet = loadCollapsedAuthors();
+        elBooksGrid.innerHTML = '';
 
-          let progressHtml = '';
-          if (isReady && hasProgress) {
-            const label = saved.chapterTitle ? saved.chapterTitle : `Раздел ${saved.chapterIndex || 0}`;
-            const shortsPart = book.shortsCount ? ` · Shorts ${viewedCount}/${book.shortsCount}` : '';
-            progressHtml = `
-              <div class="book-card-progress">
-                <div><strong>${label}</strong> (${fmtTime(saved.currentTime || 0)})${shortsPart}</div>
-                <div class="book-card-progress-bar"><div class="book-card-progress-fill" style="width:${pct}%"></div></div>
+        groups.forEach((group) => {
+          const isOpen = !collapsedSet.has(group.author);
+          const sec = document.createElement('section');
+          sec.className = 'author-group' + (isOpen ? ' open' : '');
+
+          const header = document.createElement('button');
+          header.type = 'button';
+          header.className = 'author-group-header';
+          header.setAttribute('aria-expanded', String(isOpen));
+          header.innerHTML = `
+            <span class="author-group-left">
+              <span class="author-chevron" aria-hidden="true">▸</span>
+              <span class="author-group-name"></span>
+            </span>
+            <span class="author-group-count">${pluralBooks(group.books.length)}</span>
+          `;
+          header.querySelector('.author-group-name').textContent = group.author;
+          header.addEventListener('click', () => {
+            haptic('selection');
+            const nowOpen = sec.classList.toggle('open');
+            header.setAttribute('aria-expanded', String(nowOpen));
+            if (nowOpen) collapsedSet.delete(group.author);
+            else collapsedSet.add(group.author);
+            saveCollapsedAuthors(collapsedSet);
+          });
+          sec.appendChild(header);
+
+          const list = document.createElement('div');
+          list.className = 'author-books-list';
+
+          group.books.forEach((book) => {
+            const isReady = book.ready !== false;
+            const saved = loadBookProgressById(book.id);
+            const hasProgress = Boolean(saved && (
+              saved.chapterIndex > 0 ||
+              (saved.currentTime && saved.currentTime > 3) ||
+              (saved.viewedQuestions && saved.viewedQuestions.length > 0) ||
+              (saved.completedChapters && saved.completedChapters.length > 0)
+            ));
+            const pct = hasProgress ? computeBookPercent(book, saved) : 0;
+            const viewedCount = (saved && Array.isArray(saved.viewedQuestions)) ? saved.viewedQuestions.length : 0;
+            const yearTxt = extractBookYear(book);
+
+            const metaParts = [];
+            if (book.chaptersCount) metaParts.push(pluralChapters(book.chaptersCount));
+            if (book.shortsCount) metaParts.push(pluralShorts(book.shortsCount));
+            if (book.durationText) metaParts.push(book.durationText);
+
+            const item = document.createElement('article');
+            item.className = 'catalog-book-item' + (isReady ? '' : ' coming-soon');
+
+            const pctBadge = !isReady
+              ? '<span class="catalog-book-pct">Скоро</span>'
+              : (hasProgress ? `<span class="catalog-book-pct${pct === 100 ? ' done' : ''}">${pct === 100 ? '✓' : pct + '%'}</span>` : '');
+
+            const miniProgressHtml = (isReady && hasProgress)
+              ? `<div class="catalog-book-progress-line"><div class="catalog-mini-bar"><div class="catalog-mini-fill" style="width:${pct}%"></div></div></div>`
+              : '';
+
+            const resumeNoteHtml = (isReady && hasProgress)
+              ? `<div class="catalog-resume-note">Продолжить: ${(saved.chapterTitle || ('Раздел ' + (saved.chapterIndex || 0)))} (${fmtTime(saved.currentTime || 0)})${book.shortsCount ? ` · Shorts ${viewedCount}/${book.shortsCount}` : ''}</div>`
+              : '';
+
+            item.innerHTML = `
+              <div class="catalog-book-row">
+                <div class="catalog-book-thumb-wrap">
+                  <img class="catalog-book-thumb" src="${book.cover}" alt="${book.title}" loading="lazy" />
+                  ${pctBadge}
+                </div>
+                <div class="catalog-book-main">
+                  <div class="catalog-book-title-line">
+                    <span class="catalog-book-title"></span>
+                    ${yearTxt ? `<span class="catalog-book-year"></span>` : ''}
+                  </div>
+                  <div class="catalog-book-meta">${metaParts.join(' · ')}</div>
+                  ${miniProgressHtml}
+                </div>
+                <div class="catalog-book-actions">
+                  ${book.description ? '<button class="btn-book-info" type="button" title="Описание книги" aria-label="Описание книги">i</button>' : ''}
+                  <span class="catalog-book-arrow" aria-hidden="true">›</span>
+                </div>
+              </div>
+              <div class="catalog-book-details">
+                <div class="catalog-book-desc-text"></div>
+                ${resumeNoteHtml}
               </div>
             `;
-          }
 
-          let badgeHtml = '';
-          if (!isReady) badgeHtml = '<span class="book-card-badge">Скоро</span>';
-          else if (hasProgress) badgeHtml = `<span class="book-card-badge${pct === 100 ? ' done' : ''}">${pct === 100 ? '✓ Прослушано' : pct + '%'}</span>`;
+            item.querySelector('.catalog-book-title').textContent = book.title || '';
+            if (yearTxt) item.querySelector('.catalog-book-year').textContent = `(${yearTxt})`;
+            item.querySelector('.catalog-book-desc-text').textContent = book.description || '';
 
-          card.innerHTML = `
-            <div class="book-card-cover-wrap">
-              <img class="book-card-cover" src="${book.cover}" alt="${book.title}" loading="lazy" />
-              ${badgeHtml}
-            </div>
-            <div class="book-card-body">
-              <div class="book-card-author"></div>
-              <div class="book-card-title"></div>
-              <div class="book-card-desc"></div>
-              <div class="book-card-stats">
-                ${book.chaptersCount ? `<span class="stat-chip">${pluralChapters(book.chaptersCount)}</span>` : ''}
-                ${book.slidesCount ? `<span class="stat-chip">${pluralSlides(book.slidesCount)}</span>` : ''}
-                ${book.shortsCount ? `<span class="stat-chip">${pluralShorts(book.shortsCount)}</span>` : ''}
-                ${book.durationText ? `<span class="stat-chip">${book.durationText}</span>` : ''}
-              </div>
-              ${progressHtml}
-              <button class="book-card-cta" type="button" ${isReady ? '' : 'disabled'}>
-                ${isReady ? (hasProgress ? 'Продолжить прослушивание' : 'Открыть книгу') : 'Готовится к выходу'}
-              </button>
-            </div>
-          `;
-          card.querySelector('.book-card-author').textContent = book.author || '';
-          card.querySelector('.book-card-title').textContent = book.title || '';
-          card.querySelector('.book-card-desc').textContent = book.description || '';
+            const infoBtn = item.querySelector('.btn-book-info');
+            if (infoBtn) {
+              infoBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                haptic('selection');
+                item.classList.toggle('expanded');
+              });
+            }
 
-          if (isReady) {
-            const openHandler = () => { haptic('impact', 'light'); openBook(book); };
-            card.querySelector('.book-card-cover-wrap').addEventListener('click', openHandler);
-            card.querySelector('.book-card-cta').addEventListener('click', openHandler);
-          }
+            if (isReady) {
+              item.querySelector('.catalog-book-row').addEventListener('click', () => {
+                haptic('impact', 'light');
+                openBook(book);
+              });
+            }
 
-          elBooksGrid.appendChild(card);
+            list.appendChild(item);
+          });
+
+          sec.appendChild(list);
+          elBooksGrid.appendChild(sec);
         });
       }
 
