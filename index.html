@@ -884,14 +884,6 @@
 <body>
   <!-- ================= VIEW 1: LIBRARY (BOOK SELECTOR) ================= -->
   <div id="libraryView" class="app-shell">
-    <header class="library-header">
-      <div class="library-brand">
-        <span class="library-eyebrow">Интерактивная библиотека</span>
-        <h1 id="libraryTitle" class="library-title">Алхимический разбор</h1>
-        <div id="librarySubtitle" class="library-subtitle">Интерактивные пересказы и анализ книг</div>
-      </div>
-      <span id="libraryCountPill" class="library-count-pill">Загрузка…</span>
-    </header>
     <div id="apkBanner" class="apk-banner" role="region" aria-label="Android-приложение Визор">
       <div class="apk-banner-info">
         <div class="apk-banner-title">Приложение «Визор» для Android</div>
@@ -1706,7 +1698,10 @@
       const pluralSections = (n) => pluralRu(n, 'раздел', 'раздела', 'разделов');
       const pluralSlides = (n) => pluralRu(n, 'слайд', 'слайда', 'слайдов');
       const pluralCircles = (n) => pluralRu(n, 'круг', 'круга', 'кругов');
-      const pluralShorts = (n) => pluralRu(n, 'Short', 'Shorts', 'Shorts');
+      const pluralShorts = (n) => {
+        const abs = Math.abs(Math.trunc(Number(n) || 0));
+        return abs === 1 ? '1 Short' : `${abs} Shorts`;
+      };
 
       function computeBookPercent(book, saved) {
         if (!saved) return 0;
@@ -1745,11 +1740,11 @@
 
       function renderLibrary() {
         if (!state.catalog) return;
-        elLibraryTitle.textContent = state.catalog.libraryTitle || 'Алхимический разбор';
-        elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Интерактивные пересказы и анализ книг';
+        if (elLibraryTitle) elLibraryTitle.textContent = state.catalog.libraryTitle || 'Алхимический разбор';
+        if (elLibrarySubtitle) elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Интерактивные пересказы и анализ книг';
         const books = state.catalog.books || [];
         const readyCount = books.filter((b) => b.ready !== false).length;
-        elLibraryCountPill.textContent = pluralBooks(readyCount);
+        if (elLibraryCountPill) elLibraryCountPill.textContent = pluralBooks(readyCount);
 
         // Group books by author preserving catalog order
         const groups = [];
