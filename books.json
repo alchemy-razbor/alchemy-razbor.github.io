@@ -37,6 +37,18 @@
       "shortsCount": 0,
       "durationText": "2 ч 45 мин",
       "ready": true
+    },
+    {
+      "id": "wizard-of-the-emerald-city",
+      "title": "Волшебник Изумрудного города",
+      "author": "Александр Волков, 1939",
+      "description": "Ураган уносит маленькую Элли и Тотошку из Канзаса в Волшебную страну, где на дороге из жёлтого кирпича её ждут Страшила, Железный Дровосек и Трусливый Лев. Подробный пересказ сказки с 23 кругами вопросов и видеоразборами Shorts.",
+      "cover": "https://alchemy-razbor.github.io/wizard-of-the-emerald-city/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/wizard-of-the-emerald-city/",
+      "chaptersCount": 18,
+      "shortsCount": 49,
+      "durationText": "1 ч 36 мин",
+      "ready": true
     }
   ]
 }
