@@ -61,6 +61,18 @@
       "shortsCount": 0,
       "durationText": "2 ч 20 мин",
       "ready": true
+    },
+    {
+      "id": "vosmirye-32-avgusta",
+      "title": "Восьмирье. 32 августа",
+      "author": "Марина Ясинская",
+      "description": "Последний день лета двенадцатилетняя Вика проводит на заброшенной остановке — и вечером дорога домой приводит её в Восьмирье, мир, где в августе тридцать шесть дней, мечты живут в приюте, а плохие чувства выбрасывают в чёрный туман. Многоголосый пересказ первой книги цикла с 20 кругами вопросов: ведущая останавливает рассказ и предлагает подумать над темой.",
+      "cover": "https://alchemy-razbor.github.io/vosmirye-32-avgusta/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/vosmirye-32-avgusta/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "1 ч 23 мин",
+      "ready": true
     }
   ]
 }
