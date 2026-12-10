@@ -49,6 +49,18 @@
       "shortsCount": 49,
       "durationText": "1 ч 36 мин",
       "ready": true
+    },
+    {
+      "id": "andromeda-nebula",
+      "title": "Туманность Андромеды",
+      "author": "Иван Ефремов, 1957",
+      "description": "Звездолёт «Тантра» попадает в плен мёртвой железной звезды, а на Земле далёкого будущего молодой учёный готов рискнуть всем ради прямой связи с другим миром. Подробный пересказ романа с 22 кругами вопросов: ведущая останавливает рассказ и предлагает подумать над темой.",
+      "cover": "https://alchemy-razbor.github.io/andromeda-nebula/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/andromeda-nebula/",
+      "chaptersCount": 16,
+      "shortsCount": 0,
+      "durationText": "2 ч 20 мин",
+      "ready": true
     }
   ]
 }
