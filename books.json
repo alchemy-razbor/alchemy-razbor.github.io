@@ -85,6 +85,18 @@
       "shortsCount": 0,
       "durationText": "~66 мин",
       "ready": true
+    },
+    {
+      "id": "kapitanskaya-dochka",
+      "title": "Капитанская дочка",
+      "author": "Александр Пушкин, 1836",
+      "description": "Милость выше правосудия: как остаться человеком между двумя безжалостными системами — и «береги честь смолоду» как отказ от сделки с совестью. Видеопересказ в 15 главах по 24 кругам вопросов.",
+      "cover": "https://alchemy-razbor.github.io/Kapitanskaya-dochka/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/Kapitanskaya-dochka/",
+      "chaptersCount": 15,
+      "shortsCount": 0,
+      "durationText": "1 ч 13 мин",
+      "ready": true
     }
   ]
 }
