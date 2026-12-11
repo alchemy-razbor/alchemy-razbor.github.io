@@ -73,6 +73,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 31 мин",
       "ready": true
+    },
+    {
+      "id": "mashina-vremeni",
+      "title": "Машина времени",
+      "author": "Герберт Джордж Уэллс",
+      "description": "Алхимический разбор и иллюстрированный двухголосый видеопересказ повести Г. Дж. Уэллса «Машина времени» (перевод К. Морозовой): 13 разделов, 22 круга вопросов и 525 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/mashina-vremeni/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/mashina-vremeni",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "~66 мин",
+      "ready": true
     }
   ]
 }
