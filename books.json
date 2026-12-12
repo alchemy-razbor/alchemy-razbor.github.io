@@ -97,6 +97,18 @@
       "shortsCount": 24,
       "durationText": "1 ч 13 мин",
       "ready": true
+    },
+    {
+      "id": "zhena-puteshestvennika-vo-vremeni",
+      "title": "Жена путешественника во времени",
+      "author": "Одри Ниффенеггер, 2003",
+      "description": "Двухголосый видеопересказ и разбор романа Одри Ниффенеггер: 18 разделов, 27 кругов вопросов и 763 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/zhena-puteshestvennika-vo-vremeni/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/zhena-puteshestvennika-vo-vremeni/",
+      "chaptersCount": 18,
+      "shortsCount": 0,
+      "durationText": "1 ч 45 мин",
+      "ready": true
     }
   ]
 }
