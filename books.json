@@ -109,6 +109,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 45 мин",
       "ready": true
+    },
+    {
+      "id": "zhizn-ne-po-poryadku",
+      "title": "Жизнь не по порядку",
+      "author": "Одри Ниффенеггер, 2026",
+      "description": "Продолжение «Жены путешественника во времени»: Альба ДеТамбл строит жизнь в мире, который сходит с рельсов, встречает второго путешественника и искусственный разум Айседору. Подробный пересказ романа в 19 разделах, 726 иллюстрациях и 20 кругах вопросов.",
+      "cover": "https://alchemy-razbor.github.io/zhizn-ne-po-poryadku/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/zhizn-ne-po-poryadku/",
+      "chaptersCount": 19,
+      "shortsCount": 0,
+      "durationText": "1 ч 40 мин",
+      "ready": true
     }
   ]
 }
