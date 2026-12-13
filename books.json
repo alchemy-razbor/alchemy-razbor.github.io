@@ -121,6 +121,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 40 мин",
       "ready": true
+    },
+    {
+      "id": "proekt-konets-sveta",
+      "title": "Проект «Конец света»",
+      "author": "Энди Вейер, 2021",
+      "description": "Алхимический разбор романа Энди Вейера «Проект „Конец света“»: 13 разделов, 24 круга вопросов и 510 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/proekt-konets-sveta/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/proekt-konets-sveta/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "1 ч 14 мин",
+      "ready": true
     }
   ]
 }
