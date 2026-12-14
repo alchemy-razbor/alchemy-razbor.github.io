@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 5,
-  "latestVersionName": "1.0.4",
+  "latestVersionCode": 6,
+  "latestVersionName": "1.0.5",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Кликабельные точки вопросов и кругов на таймлайне плеера для всех книг."
+  "changelog": "Исправлено открытие ссылки обновления: кнопка «Скачать и обновить» сразу открывает браузер без диалога выбора приложения."
 }
