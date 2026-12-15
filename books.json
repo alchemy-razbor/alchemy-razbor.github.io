@@ -145,6 +145,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 7 мин",
       "ready": true
+    },
+    {
+      "id": "istoriya-tvoey-zhizni",
+      "title": "История твоей жизни",
+      "author": "Тед Чан, 1998",
+      "description": "Лингвист Луиза Бэнкс расшифровывает язык инопланетян-гептаподов — и вместе с письменностью к ней приходит видение собственной судьбы вне линейного времени. Подробный пересказ повести: 7 разделов, 20 кругов вопросов и 224 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/istoriya-tvoey-zhizni/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/istoriya-tvoey-zhizni/",
+      "chaptersCount": 7,
+      "shortsCount": 0,
+      "durationText": "35 мин",
+      "ready": true
     }
   ]
 }
