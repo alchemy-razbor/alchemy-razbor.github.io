@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""Incremental clean backup of Alchemy Razbor Hub, all books from books.json,
+and Android app source code to D:\\Archive\\Github.
+
+Copies ONLY git-tracked files (excludes .git, .env, untracked scratch files,
+build caches, and keystores), so the archive is clean and ready to deploy on
+any static hosting (Cloudflare Pages, Netlify, Nginx, S3, etc.).
+
+Usage:
+    python scripts/backup_books.py
+    python scripts/backup_books.py --dest D:\\Archive\\Github
+"""
+import argparse
+import datetime
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+DEFAULT_WORKSPACE = Path(r"c:\Users\1\Downloads\GitHub")
+DEFAULT_DEST = Path(r"D:\Archive\Github")
+
+# Explicit folder aliases where local dir name differs from repo slug
+LOCAL_ALIASES = {
+    "first-men-in-the-moon": "book-player",
+}
+
+
+def git_tracked_files(repo_dir: Path) -> list[str]:
+    out = subprocess.check_output(
+        ["git", "-C", str(repo_dir), "ls-files", "-z"],
+        stderr=subprocess.PIPE,
+    )
+    return [p for p in out.decode("utf-8", errors="surrogateescape").split("\x00") if p]
+
+
+def git_head_sha(repo_dir: Path) -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(repo_dir), "rev-parse", "--short", "HEAD"],
+            stderr=subprocess.DEVNULL,
+        ).decode("utf-8").strip()
+    except Exception:
+        return "unknown"
+
+
+def sync_repo(src_dir: Path, dst_dir: Path) -> dict:
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    tracked = git_tracked_files(src_dir)
+    tracked_set = set()
+
+    copied = 0
+    skipped = 0
+    total_bytes = 0
+
+    for rel in tracked:
+        # Safety net: never copy .env or keystore files even if ever tracked
+        name_low = os.path.basename(rel).lower()
+        if name_low == ".env" or name_low.endswith((".jks", ".keystore")) or name_low == "keystore.properties":
+            continue
+
+        src_file = src_dir / rel
+        if not src_file.is_file():
+            continue
+
+        norm_rel = str(Path(rel))
+        tracked_set.add(norm_rel)
+
+        dst_file = dst_dir / rel
+        st = src_file.stat()
+        total_bytes += st.st_size
+
+        need_copy = True
+        if dst_file.is_file():
+            dst_st = dst_file.stat()
+            if dst_st.st_size == st.st_size and abs(dst_st.st_mtime - st.st_mtime) < 2.0:
+                need_copy = False
+
+        if need_copy:
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst_file)
+            copied += 1
+        else:
+            skipped += 1
+
+    # Remove stale files in dst_dir that are no longer tracked
+    removed = 0
+    for dp, _, fns in os.walk(dst_dir):
+        for fn in fns:
+            full = Path(dp) / fn
+            rel = str(full.relative_to(dst_dir))
+            if rel not in tracked_set:
+                full.unlink()
+                removed += 1
+
+    # Remove empty dirs
+    for dp, dn, fns in os.walk(dst_dir, topdown=False):
+        p = Path(dp)
+        if p != dst_dir and not any(p.iterdir()):
+            p.rmdir()
+
+    return {
+        "source": str(src_dir),
+        "commit": git_head_sha(src_dir),
+        "files": len(tracked_set),
+        "copied": copied,
+        "skipped": skipped,
+        "removed": removed,
+        "sizeMB": round(total_bytes / (1024 * 1024), 2),
+    }
+
+
+def write_restore_guide(dest: Path):
+    text = """# Резервная копия «Алхимический разбор» (D:\\Archive\\Github)
+
+В этой папке хранится полная чистая статическая копия сайта, всех книг и исходников Android-приложения «Визор» (без `.git`, `.env` и временных файлов).
+
+## Структура
+- `alchemy-razbor.github.io/` — главный сайт (плеер `index.html`, каталог `books.json`, `app-version.json`, `privacy.html`, APK `download/vizor-android.apk`).
+- `<slug>/` — папка каждой книги (`config.json`, `og-cover.jpg`, `index.html`, `media/chapters/`, `media/slides/`, `media/shorts/`).
+- `alchemy-razbor-android/` — исходный код Android-приложения «Визор» (без ключей подписи `keystore`).
+- `backup_manifest.json` — дата последнего бэкапа, коммиты и размеры каждой книги.
+
+## Как быстро развернуть на любом другом хостинге (Cloudflare Pages / VPS / Nginx / S3)
+1. Скопируйте содержимое `alchemy-razbor.github.io/` в корень нового сайта (например, `https://new-domain.ru/`).
+2. Скопируйте каждую папку книги `<slug>/` в подпапку `https://new-domain.ru/<slug>/`.
+3. В файле `books.json` (и `app-version.json`) замените `https://alchemy-razbor.github.io` на `https://new-domain.ru`.
+4. В `@BotFather` обновите URL Mini App на `https://new-domain.ru/`.
+
+## Обновление бэкапа вручную
+```powershell
+python c:\\Users\\1\\Downloads\\GitHub\\alchemy-razbor-hub\\scripts\\backup_books.py
+```
+"""
+    (dest / "RESTORE.md").write_text(text, encoding="utf-8")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE)
+    ap.add_argument("--dest", type=Path, default=DEFAULT_DEST)
+    args = ap.parse_args()
+
+    hub_dir = args.workspace / "alchemy-razbor-hub"
+    books_json = hub_dir / "books.json"
+    if not books_json.is_file():
+        print(f"ERROR: {books_json} not found!", file=sys.stderr)
+        sys.exit(1)
+
+    args.dest.mkdir(parents=True, exist_ok=True)
+    books = json.loads(books_json.read_text(encoding="utf-8"))["books"]
+
+    manifest = {
+        "updatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "dest": str(args.dest),
+        "hub": None,
+        "android": None,
+        "books": {},
+        "missing": [],
+    }
+
+    # 1. Backup Hub
+    hub_stats = sync_repo(hub_dir, args.dest / "alchemy-razbor.github.io")
+    manifest["hub"] = hub_stats
+    print(f"[HUB]     alchemy-razbor.github.io: {hub_stats['files']} files, {hub_stats['sizeMB']:.1f} MB (copied={hub_stats['copied']}, skipped={hub_stats['skipped']})")
+
+    # 2. Backup all books from books.json
+    total_books_mb = 0.0
+    for b in books:
+        bid = b["id"]
+        slug = b["baseUrl"].rstrip("/").split("/")[-1]
+        candidates = [
+            args.workspace / slug,
+            args.workspace / bid,
+        ]
+        if bid in LOCAL_ALIASES:
+            candidates.append(args.workspace / LOCAL_ALIASES[bid])
+
+        src = next((p for p in candidates if p.is_dir() and (p / ".git").is_dir()), None)
+        if not src:
+            print(f"[MISSING] {slug} (not found locally in {args.workspace})")
+            manifest["missing"].append(slug)
+            continue
+
+        stats = sync_repo(src, args.dest / slug)
+        stats["title"] = b.get("title", "")
+        stats["author"] = b.get("author", "")
+        manifest["books"][slug] = stats
+        total_books_mb += stats["sizeMB"]
+        print(f"[BOOK]    {slug:36s}: {stats['files']:4d} files, {stats['sizeMB']:6.1f} MB (copied={stats['copied']:4d}, skipped={stats['skipped']:4d})")
+
+    # 3. Backup Android app source
+    android_dir = args.workspace / "alchemy-razbor-android"
+    if (android_dir / ".git").is_dir():
+        and_stats = sync_repo(android_dir, args.dest / "alchemy-razbor-android")
+        manifest["android"] = and_stats
+        print(f"[ANDROID] alchemy-razbor-android:     {and_stats['files']:4d} files, {and_stats['sizeMB']:6.1f} MB (copied={and_stats['copied']:4d}, skipped={and_stats['skipped']:4d})")
+
+    manifest["totalBooksCount"] = len(manifest["books"])
+    manifest["totalSizeMB"] = round(
+        hub_stats["sizeMB"] + total_books_mb + (manifest["android"]["sizeMB"] if manifest["android"] else 0.0),
+        2,
+    )
+
+    (args.dest / "backup_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    write_restore_guide(args.dest)
+
+    print(f"\nDONE! Backed up {manifest['totalBooksCount']}/{len(books)} books + hub + android -> {args.dest} ({manifest['totalSizeMB']/1024:.2f} GB total)")
+    if manifest["missing"]:
+        print(f"WARNING: missing local repos: {manifest['missing']}", file=sys.stderr)
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
