@@ -157,6 +157,18 @@
       "shortsCount": 20,
       "durationText": "35 мин",
       "ready": true
+    },
+    {
+      "id": "dolina-sovesti",
+      "title": "Долина Совести",
+      "author": "Марина и Сергей Дяченко, 2001",
+      "description": "Разбор и иллюстрированный видеопересказ романа Марины и Сергея Дяченко «Долина Совести» по кругам вопросов: 13 разделов, 26 кругов, 468 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/dolina-sovesti/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/dolina-sovesti/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "1 ч 19 мин",
+      "ready": true
     }
   ]
 }
