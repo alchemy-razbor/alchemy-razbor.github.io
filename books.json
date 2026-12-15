@@ -133,6 +133,18 @@
       "shortsCount": 24,
       "durationText": "1 ч 14 мин",
       "ready": true
+    },
+    {
+      "id": "marsianin",
+      "title": "Марсианин",
+      "author": "Энди Вейер, 2014",
+      "description": "Инженерный роман о выживании астронавта на Марсе и нравственных дилеммах спасения: 12 разделов, 19 кругов вопросов и 342 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/marsianin/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/marsianin/",
+      "chaptersCount": 12,
+      "shortsCount": 0,
+      "durationText": "1 ч 7 мин",
+      "ready": true
     }
   ]
 }
