@@ -169,6 +169,18 @@
       "shortsCount": 26,
       "durationText": "1 ч 19 мин",
       "ready": true
+    },
+    {
+      "id": "sushchestvovanie-boga",
+      "title": "Существование Бога",
+      "author": "Ричард Суинберн, 1979",
+      "description": "Философский трактат о вероятностном аргументе в пользу теизма: 13 разделов, 21 круг вопросов и 436 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/sushchestvovanie-boga/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/sushchestvovanie-boga/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "59 мин",
+      "ready": true
     }
   ]
 }
