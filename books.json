@@ -181,6 +181,18 @@
       "shortsCount": 21,
       "durationText": "59 мин",
       "ready": true
+    },
+    {
+      "id": "urfin-dzhyus",
+      "title": "Урфин Джюс и его деревянные солдаты",
+      "author": "Александр Волков, 1963",
+      "description": "Алхимический разбор сказочной повести А. М. Волкова: 13 разделов, 17 вопросов-кругов и 547 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/urfin-dzhyus/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/urfin-dzhyus/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "1 ч 4 мин",
+      "ready": true
     }
   ]
 }
