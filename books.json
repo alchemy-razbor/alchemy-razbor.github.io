@@ -205,6 +205,18 @@
       "shortsCount": 0,
       "durationText": "48 мин",
       "ready": true
+    },
+    {
+      "id": "dukhovnye-uprazhneniya",
+      "title": "Духовные упражнения",
+      "author": "Игнатий де Лойола, 1548",
+      "description": "Алхимический разбор «Духовных упражнений» Игнатия де Лойолы: 15 разделов, 18 вопросов-кругов и 469 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/dukhovnye-uprazhneniya/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/dukhovnye-uprazhneniya/",
+      "chaptersCount": 15,
+      "shortsCount": 0,
+      "durationText": "1 ч 15 мин",
+      "ready": true
     }
   ]
 }
