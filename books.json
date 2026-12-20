@@ -193,6 +193,18 @@
       "shortsCount": 17,
       "durationText": "1 ч 4 мин",
       "ready": true
+    },
+    {
+      "id": "rabota-aktera-nad-soboy",
+      "title": "Работа актёра над собой",
+      "author": "Константин Станиславский, 1938",
+      "description": "Алхимический разбор книги К. С. Станиславского «Работа актёра над собой» (часть 1, «Дневник ученика»): 10 разделов, 12 вопросов-кругов и 331 иллюстрация.",
+      "cover": "https://alchemy-razbor.github.io/rabota-aktera-nad-soboy/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/rabota-aktera-nad-soboy/",
+      "chaptersCount": 10,
+      "shortsCount": 0,
+      "durationText": "48 мин",
+      "ready": true
     }
   ]
 }
