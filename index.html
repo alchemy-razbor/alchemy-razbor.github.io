@@ -1290,7 +1290,8 @@
         isAudioBuffering: false,
         pendingBufferPlay: false,
         bufferWaitTimer: null,
-        audioBlobCache: new Map(), // resolvedUrl -> blobUrl (LRU, max 3 chapters)
+        audioBlobCache: new Map(), // resolvedUrl -> blobUrl (max 1 small MP3 chapter)
+        isResettingAudio: false,
         audioPrefetchInFlight: new Set(),
         loadToken: 0,
         lastPersistTs: 0,
@@ -1530,6 +1531,7 @@
         if (!ch || !ch.audio) return;
         const url = resolveAsset(ch.audio);
         if (!url || state.audioBlobCache.has(url) || state.audioPrefetchInFlight.has(url)) return;
+        const isFlac = /\.flac(\?|$)/i.test(url);
         state.audioPrefetchInFlight.add(url);
         const bookSnapshot = state.bookBaseUrl;
         fetch(url, { mode: 'cors', cache: 'force-cache' })
@@ -1537,8 +1539,11 @@
           .then((blob) => {
             state.audioPrefetchInFlight.delete(url);
             if (!blob || state.bookBaseUrl !== bookSnapshot) return;
-            // Keep max 3 chapters in RAM (~8-10 MB)
-            while (state.audioBlobCache.size >= 3) {
+            // For FLAC or large files (> 6 MB), warming HTTP cache is enough — avoid blob: URLs
+            // that cause RAM pressure & decoder distortion on older Android WebViews.
+            if (isFlac || blob.size > 6 * 1024 * 1024) return;
+            // Keep max 1 small MP3 chapter in RAM
+            while (state.audioBlobCache.size >= 1) {
               const oldestKey = state.audioBlobCache.keys().next().value;
               const oldestBlob = state.audioBlobCache.get(oldestKey);
               state.audioBlobCache.delete(oldestKey);
@@ -1568,9 +1573,10 @@
         elAudioErrorBanner.classList.remove('visible');
         const fromUserGesture = !!opts.fromUserGesture;
         const isBlobSrc = typeof audio.src === 'string' && audio.src.startsWith('blob:');
+        const isReadyToPlay = () => audio.readyState >= 3 && (isBlobSrc || hasEnoughBuffer(4.0));
 
-        // If already cached in RAM (blob:) or >= 4s buffered, play immediately with zero stutter
-        if (isBlobSrc || hasEnoughBuffer(4.0)) {
+        // Require readyState >= 3 (canplay) even for blob: so hardware AudioTrack never starts before PCM frames decode
+        if (isReadyToPlay()) {
           startAudioPlayNow();
           return;
         }
@@ -1602,7 +1608,7 @@
 
         const checkBufferAndStart = () => {
           if (!state.pendingBufferPlay) return;
-          if (hasEnoughBuffer(4.0)) {
+          if (isReadyToPlay()) {
             audio.removeEventListener('progress', checkBufferAndStart);
             audio.removeEventListener('canplay', checkBufferAndStart);
             audio.removeEventListener('canplaythrough', checkBufferAndStart);
@@ -2396,7 +2402,12 @@
         const myToken = ++state.loadToken;
         const resolvedAudioUrl = resolveAsset(ch.audio);
         const cachedBlobUrl = state.audioBlobCache.get(resolvedAudioUrl);
-        audio.src = cachedBlobUrl || resolvedAudioUrl;
+
+        // Flush previous decoder/AudioTrack cleanly before binding the next chapter
+        // (prevents robotic/distorted audio on older Android WebViews)
+        state.isResettingAudio = true;
+        audio.pause();
+        audio.removeAttribute('src');
         audio.load();
 
         elTimeDuration.textContent = fmtTime(ch.duration || 0);
@@ -2414,13 +2425,18 @@
           if (state.loadToken !== myToken) return;
           elTimeDuration.textContent = fmtTime(getDuration());
           renderTimelineMarkers();
-          const rate = parseFloat(speedSelect.value) || 1;
-          if (Math.abs(audio.playbackRate - rate) > 0.001) audio.playbackRate = rate;
           if (startTime > 0 && startTime < getDuration()) audio.currentTime = startTime;
           updateMediaSessionPosition();
           if (shouldAutoplay) playMedia();
         };
-        audio.addEventListener('loadedmetadata', onReady);
+
+        setTimeout(() => {
+          if (state.loadToken !== myToken) return;
+          state.isResettingAudio = false;
+          audio.addEventListener('loadedmetadata', onReady);
+          audio.src = cachedBlobUrl || resolvedAudioUrl;
+          audio.load();
+        }, 60);
 
         // Background-cache next chapter into RAM once current chapter starts loading
         if (clamped + 1 < state.config.chapters.length) {
@@ -2452,7 +2468,14 @@
         }
 
         if (state.chapterIndex < state.config.chapters.length - 1) {
-          loadChapter(state.chapterIndex + 1, { autoplay: true, startTime: 0 });
+          // Defer transition out of 'ended' so Android WebView AudioTrack finishes tearing down cleanly
+          const endedToken = state.loadToken;
+          const nextIdx = state.chapterIndex + 1;
+          setTimeout(() => {
+            if (state.loadToken === endedToken && state.config && state.chapterIndex === nextIdx - 1) {
+              loadChapter(nextIdx, { autoplay: true, startTime: 0 });
+            }
+          }, 180);
         } else {
           updatePlayIcons();
         }
@@ -2705,6 +2728,7 @@
       });
       audio.addEventListener('ended', handleChapterEnded);
       audio.addEventListener('error', () => {
+        if (state.isResettingAudio || !audio.getAttribute('src')) return;
         state.isAudioBuffering = false;
         updatePlayIcons();
         if (state.config && !playerView.classList.contains('hidden')) {
