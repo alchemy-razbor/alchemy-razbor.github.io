@@ -217,6 +217,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 15 мин",
       "ready": true
+    },
+    {
+      "id": "chas-byka",
+      "title": "Час Быка",
+      "author": "Иван Ефремов, 1970",
+      "description": "Звездолёт «Тёмное Пламя» отправляется на планету Торманс — в мир расслоённой цивилизации, где Земля Эры Встретившихся Рук сталкивается с «инферно» истории. Алхимический разбор романа Ивана Ефремова: 20 разделов, 33 круга вопросов с видеоразборами Shorts и 645 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/chas-byka/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/chas-byka/",
+      "chaptersCount": 20,
+      "shortsCount": 33,
+      "durationText": "1 ч 19 мин",
+      "ready": true
     }
   ]
 }
