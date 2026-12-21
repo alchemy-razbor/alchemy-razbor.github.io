@@ -242,6 +242,18 @@
       "shortsCount": 34,
       "durationText": "47 мин",
       "ready": true
+    },
+    {
+      "id": "vita-nostra",
+      "title": "Vita Nostra",
+      "author": "Марина и Сергей Дяченко, 2007",
+      "description": "Двухголосый видеопересказ романа Марины и Сергея Дяченко «Vita Nostra»: 14 разделов, 35 кругов вопросов, 347 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/vita-nostra/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/vita-nostra/",
+      "chaptersCount": 14,
+      "shortsCount": 0,
+      "durationText": "1 ч 1 мин",
+      "ready": true
     }
   ]
 }
