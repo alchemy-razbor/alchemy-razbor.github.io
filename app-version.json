@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 7,
-  "latestVersionName": "1.0.6",
+  "latestVersionCode": 8,
+  "latestVersionName": "1.0.7",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Авторы в каталоге теперь отображаются в формате «Фамилия Имя» и отсортированы по алфавиту."
+  "changelog": "Раздел «Мультфильмы» закреплён вверху каталога со счётчиком «1 мульт / 2 мульта / 5 мультов»."
 }

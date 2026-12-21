@@ -1773,7 +1773,12 @@
           }
           groupMap.get(authorName).books.push(book);
         });
-        groups.sort((a, b) => a.author.localeCompare(b.author, 'ru', { sensitivity: 'base' }));
+        groups.sort((a, b) => {
+          const aPinned = a.author === 'Мультфильмы' ? 0 : 1;
+          const bPinned = b.author === 'Мультфильмы' ? 0 : 1;
+          if (aPinned !== bPinned) return aPinned - bPinned;
+          return a.author.localeCompare(b.author, 'ru', { sensitivity: 'base' });
+        });
 
         const collapsedSet = loadCollapsedAuthors();
         elBooksGrid.innerHTML = '';
@@ -1787,12 +1792,15 @@
           header.type = 'button';
           header.className = 'author-group-header';
           header.setAttribute('aria-expanded', String(isOpen));
+          const countLabel = group.author === 'Мультфильмы'
+            ? pluralRu(group.books.length, 'мульт', 'мульта', 'мультов')
+            : pluralBooks(group.books.length);
           header.innerHTML = `
             <span class="author-group-left">
               <span class="author-chevron" aria-hidden="true">▸</span>
               <span class="author-group-name"></span>
             </span>
-            <span class="author-group-count">${pluralBooks(group.books.length)}</span>
+            <span class="author-group-count">${countLabel}</span>
           `;
           header.querySelector('.author-group-name').textContent = group.author;
           header.addEventListener('click', () => {
