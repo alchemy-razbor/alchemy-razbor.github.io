@@ -1719,11 +1719,20 @@
         return Math.min(99, Math.max(1, Math.round(rawPct)));
       }
 
+      function formatAuthorSurnameFirst(name) {
+        const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+        if (parts.length <= 1) return parts[0] || 'Другие книги';
+        const surname = parts[parts.length - 1];
+        const rest = parts.slice(0, -1).join(' ');
+        return `${surname} ${rest}`;
+      }
+
       function extractAuthorGroup(book) {
         if (book.authorGroup && String(book.authorGroup).trim()) return String(book.authorGroup).trim();
         const raw = (book.author || '').trim();
         if (!raw) return 'Другие книги';
-        return raw.split(',')[0].trim() || raw;
+        const base = raw.split(',')[0].trim() || raw;
+        return formatAuthorSurnameFirst(base);
       }
 
       function extractBookYear(book) {
@@ -1752,7 +1761,7 @@
         const readyCount = books.filter((b) => b.ready !== false).length;
         if (elLibraryCountPill) elLibraryCountPill.textContent = pluralBooks(readyCount);
 
-        // Group books by author preserving catalog order
+        // Group books by author (Surname first) and sort alphabetically in Russian
         const groups = [];
         const groupMap = new Map();
         books.forEach((book) => {
@@ -1764,6 +1773,7 @@
           }
           groupMap.get(authorName).books.push(book);
         });
+        groups.sort((a, b) => a.author.localeCompare(b.author, 'ru', { sensitivity: 'base' }));
 
         const collapsedSet = loadCollapsedAuthors();
         elBooksGrid.innerHTML = '';

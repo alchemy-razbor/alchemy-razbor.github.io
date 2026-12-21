@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 6,
-  "latestVersionName": "1.0.5",
+  "latestVersionCode": 7,
+  "latestVersionName": "1.0.6",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Исправлено открытие ссылки обновления: кнопка «Скачать и обновить» сразу открывает браузер без диалога выбора приложения."
+  "changelog": "Авторы в каталоге теперь отображаются в формате «Фамилия Имя» и отсортированы по алфавиту."
 }
