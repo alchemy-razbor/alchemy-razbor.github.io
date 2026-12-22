@@ -254,6 +254,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 1 мин",
       "ready": true
+    },
+    {
+      "id": "pandem",
+      "title": "Пандем",
+      "author": "Марина и Сергей Дяченко, 2003",
+      "description": "На Землю приходит всемогущий и добрый благодетель, который берёт на себя ответственность за людей — и лишает их выбора. Двухголосый видеопересказ романа Марины и Сергея Дяченко «Пандем»: 17 разделов, 34 круга вопросов, 580 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/pandem/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/pandem/",
+      "chaptersCount": 17,
+      "shortsCount": 0,
+      "durationText": "1 ч 18 мин",
+      "ready": true
     }
   ]
 }
