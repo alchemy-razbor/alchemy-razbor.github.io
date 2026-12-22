@@ -266,6 +266,18 @@
       "shortsCount": 34,
       "durationText": "1 ч 18 мин",
       "ready": true
+    },
+    {
+      "id": "pandem-2",
+      "title": "Пандем. Часть 2",
+      "author": "Марина и Сергей Дяченко, 2003",
+      "description": "Дополнительные аналитические разделы к роману Марины и Сергея Дяченко «Пандем»: информационная система, биология иерархии, скрытый отбор и будущий ИИ — 4 раздела, 10 вопросов-кругов и 173 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/pandem-2/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/pandem-2/",
+      "chaptersCount": 4,
+      "shortsCount": 0,
+      "durationText": "25 мин",
+      "ready": true
     }
   ]
 }
