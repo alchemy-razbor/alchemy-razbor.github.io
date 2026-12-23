@@ -266,6 +266,18 @@
       "shortsCount": 44,
       "durationText": "1 ч 43 мин",
       "ready": true
+    },
+    {
+      "id": "zvezdnyj-desant",
+      "title": "Звёздный десант",
+      "author": "Роберт Хайнлайн, 1959",
+      "description": "Алхимический разбор романа Роберта Хайнлайна «Звёздный десант» (1959): 14 разделов, 35 кругов вопросов и 378 иллюстраций в стиле научной фантастики конца 1950-х.",
+      "cover": "https://alchemy-razbor.github.io/zvezdnyj-desant/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/zvezdnyj-desant/",
+      "chaptersCount": 14,
+      "shortsCount": 0,
+      "durationText": "57 мин",
+      "ready": true
     }
   ]
 }
