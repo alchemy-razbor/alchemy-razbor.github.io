@@ -302,6 +302,18 @@
       "shortsCount": 35,
       "durationText": "57 мин",
       "ready": true
+    },
+    {
+      "id": "vedmin-vek",
+      "title": "Ведьмин век",
+      "author": "Марина и Сергей Дяченко, 1997",
+      "description": "Двухголосый видеопересказ романа Марины и Сергея Дяченко «Ведьмин век»: 13 разделов, 33 круга вопросов и 441 иллюстрация.",
+      "cover": "https://alchemy-razbor.github.io/vedmin-vek/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/vedmin-vek/",
+      "chaptersCount": 13,
+      "shortsCount": 0,
+      "durationText": "57 мин",
+      "ready": true
     }
   ]
 }
