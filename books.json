@@ -278,6 +278,18 @@
       "shortsCount": 35,
       "durationText": "57 мин",
       "ready": true
+    },
+    {
+      "id": "spektr",
+      "title": "Спектр",
+      "author": "Сергей Лукьяненко, 2002",
+      "description": "Философский разбор романа Сергея Лукьяненко «Спектр» по методике кругов вопросов: 17 аудиоразделов, 34 круга вопросов и 547 авторских иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/spektr/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/spektr/",
+      "chaptersCount": 17,
+      "shortsCount": 0,
+      "durationText": "1 ч 0 мин",
+      "ready": true
     }
   ]
 }
