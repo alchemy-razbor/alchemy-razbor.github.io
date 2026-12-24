@@ -290,6 +290,18 @@
       "shortsCount": 34,
       "durationText": "1 ч 0 мин",
       "ready": true
+    },
+    {
+      "id": "printsipy-vedeniya-voyny",
+      "title": "Принципы ведения войны",
+      "author": "Карл фон Клаузевиц, 1832",
+      "description": "Разбор трактата Карла фон Клаузевица о природе войны, трении, политике и воле: 12 разделов, 35 кругов вопросов и 365 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/printsipy-vedeniya-voyny/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/printsipy-vedeniya-voyny/",
+      "chaptersCount": 12,
+      "shortsCount": 0,
+      "durationText": "57 мин",
+      "ready": true
     }
   ]
 }
