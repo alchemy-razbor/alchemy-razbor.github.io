@@ -314,6 +314,18 @@
       "shortsCount": 33,
       "durationText": "57 мин",
       "ready": true
+    },
+    {
+      "id": "fiasko",
+      "title": "Фиаско",
+      "author": "Станислав Лем, 1986",
+      "description": "Алхимический разбор последнего романа Станислава Лема «Фиаско»: 17 разделов, 35 кругов вопросов и 575 иллюстраций о трагедии первого контакта.",
+      "cover": "https://alchemy-razbor.github.io/fiasko/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/fiasko/",
+      "chaptersCount": 17,
+      "shortsCount": 0,
+      "durationText": "1 ч 20 мин",
+      "ready": true
     }
   ]
 }
