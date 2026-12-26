@@ -21,6 +21,7 @@ from pathlib import Path
 
 DEFAULT_WORKSPACE = Path(r"c:\Users\1\Downloads\GitHub")
 DEFAULT_DEST = Path(r"D:\Archive\Github")
+DEFAULT_MIRRORS = [Path(r"S:\Archive\Github")]
 
 # Explicit folder aliases where local dir name differs from repo slug
 LOCAL_ALIASES = {
@@ -211,6 +212,32 @@ def main():
     write_restore_guide(args.dest)
 
     print(f"\nDONE! Backed up {manifest['totalBooksCount']}/{len(books)} books + hub + android -> {args.dest} ({manifest['totalSizeMB']/1024:.2f} GB total)")
+
+    # 4. Also keep pandem-2 in sync if present (media store for pandem chapters 17-20)
+    pandem2 = args.workspace / "pandem-2"
+    if pandem2.is_dir() and (pandem2 / ".git").is_dir():
+        p2_stats = sync_repo(pandem2, args.dest / "pandem-2")
+        print(f"[EXTRA]   pandem-2                            : {p2_stats['files']:4d} files, {p2_stats['sizeMB']:6.1f} MB (copied={p2_stats['copied']:4d}, skipped={p2_stats['skipped']:4d})")
+
+    # 5. Mirror backup to secondary drives (e.g., S:\Archive\Github)
+    for mirror in DEFAULT_MIRRORS:
+        if mirror == args.dest:
+            continue
+        drive_root = Path(mirror.anchor)
+        if not drive_root.exists():
+            print(f"[MIRROR]  SKIP {mirror} (drive {drive_root} not mounted)")
+            continue
+        mirror.mkdir(parents=True, exist_ok=True)
+        rc = subprocess.run(
+            ["robocopy", str(args.dest), str(mirror), "/MIR", "/R:2", "/W:2", "/MT:8", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        ).returncode
+        if rc < 8:
+            print(f"[MIRROR]  Synced {args.dest} -> {mirror} (robocopy exit={rc})")
+        else:
+            print(f"[MIRROR]  WARNING: robocopy {mirror} returned error code {rc}", file=sys.stderr)
+
     if manifest["missing"]:
         print(f"WARNING: missing local repos: {manifest['missing']}", file=sys.stderr)
         sys.exit(2)
