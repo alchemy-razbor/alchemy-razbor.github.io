@@ -899,6 +899,27 @@
     .btn-return:hover { background: var(--accent-hover); }
     .in-telegram .short-header, .in-telegram .short-footer { display: none; }
 
+    /* Interactive 2K + WebGL Depth-Parallax ShortDeck Player */
+    .short-deck-wrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; user-select: none; -webkit-user-select: none; overflow: hidden; }
+    .short-deck-stage { position: relative; aspect-ratio: 9 / 16; max-width: 100%; max-height: 100%; width: auto; height: 100%; display: flex; align-items: center; justify-content: center; background: #05070d; overflow: hidden; }
+    .short-deck-canvas, .short-deck-fallback { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .short-deck-fallback { display: none; }
+    .short-deck-badge { position: absolute; top: calc(12px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); left: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(8, 12, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; backdrop-filter: blur(8px); pointer-events: none; z-index: 4; transition: opacity 0.25s ease; }
+    .short-deck-controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.55) 65%, transparent 100%); display: flex; flex-direction: column; gap: 8px; z-index: 4; transition: opacity 0.25s ease; }
+    .short-deck-wrap.controls-hidden .short-deck-controls,
+    .short-deck-wrap.controls-hidden .short-deck-badge { opacity: 0; pointer-events: none; }
+    .short-deck-scrub { position: relative; width: 100%; height: 22px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+    .short-deck-track { position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); overflow: visible; }
+    .short-deck-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; border-radius: 999px; background: var(--accent); }
+    .short-deck-tick { position: absolute; top: -2px; width: 2px; height: 8px; border-radius: 1px; background: rgba(255, 255, 255, 0.55); transform: translateX(-1px); pointer-events: none; }
+    .short-deck-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .short-deck-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2); color: #fff; font-size: 15px; backdrop-filter: blur(8px); }
+    .short-deck-btn:active { transform: scale(0.94); }
+    .short-deck-time { font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; flex: 1; }
+    .short-deck-center-pulse { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 3; }
+    .short-deck-center-pulse span { width: 64px; height: 64px; border-radius: 999px; background: rgba(8, 12, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.22); color: #fff; font-size: 24px; display: flex; align-items: center; justify-content: center; opacity: 0; transform: scale(0.85); transition: opacity 0.2s ease, transform 0.2s ease; }
+    .short-deck-center-pulse.show span { opacity: 1; transform: scale(1); }
+
     @media (max-width: 640px) {
       .app-shell { padding: 8px 8px calc(28px + env(safe-area-inset-bottom, 0px)); gap: 9px; }
       .library-header { padding: 13px 14px; }
@@ -2313,7 +2334,7 @@
         elQBadge.textContent = `Вопрос${codePart}${viewedPart}`;
         elQCardTitle.textContent = q.question;
         elQCardAnchor.textContent = q.anchor ? `«${q.anchor}…»` : '';
-        btnOpenShortLabel.textContent = (q.shortSrc || q.youtubeId) ? 'Смотреть Short' : 'Открыть вопрос';
+        btnOpenShortLabel.textContent = (q.shortDeck || q.shortSrc || q.youtubeId) ? 'Смотреть Short' : 'Открыть вопрос';
         elQCountdownBar.style.width = '100%';
         elQTimerLabel.textContent = `Скроется через ${durSec} с`;
 
@@ -2345,10 +2366,491 @@
         }
       }
 
+      let activeShortCleanup = null;
+
       function destroyShortPlayer() {
+        if (typeof activeShortCleanup === 'function') {
+          try { activeShortCleanup(); } catch (_) {}
+          activeShortCleanup = null;
+        }
         const vid = shortPlayerArea.querySelector('video');
         if (vid) { try { vid.pause(); vid.src = ''; } catch (_) {} }
         shortPlayerArea.innerHTML = '';
+      }
+
+      function mountShortDeck(deck) {
+        destroyShortPlayer();
+
+        const slides = (deck && Array.isArray(deck.slides) ? deck.slides : []).map((s) => ({
+          t: Number(s.t) || 0,
+          src: resolveAsset(s.src),
+          depth: s.depth ? resolveAsset(s.depth) : null,
+          parallax: s.parallax !== false && Boolean(s.depth),
+        }));
+        const audioUrl = resolveAsset(deck && deck.audio);
+        if (!audioUrl || !slides.length) {
+          const box = document.createElement('div');
+          box.className = 'short-no-video';
+          box.textContent = 'Некорректные данные Short.';
+          shortPlayerArea.appendChild(box);
+          return;
+        }
+
+        const wrap = document.createElement('div');
+        wrap.className = 'short-deck-wrap';
+        wrap.innerHTML = `
+          <div class="short-deck-stage">
+            <canvas class="short-deck-canvas"></canvas>
+            <img class="short-deck-fallback" alt="" />
+            <div class="short-deck-badge">Инфографика</div>
+            <div class="short-deck-center-pulse"><span>▶</span></div>
+            <div class="short-loader"><div class="spinner"></div><span>Загрузка Short…</span></div>
+            <div class="short-deck-controls">
+              <div class="short-deck-scrub"><div class="short-deck-track"><div class="short-deck-fill"></div></div></div>
+              <div class="short-deck-row">
+                <button type="button" class="short-deck-btn" aria-label="Пауза / Воспроизведение">⏸</button>
+                <div class="short-deck-time">0:00 / ${fmtTime(deck.duration || 0)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        shortPlayerArea.appendChild(wrap);
+
+        const stage = wrap.querySelector('.short-deck-stage');
+        const canvas = wrap.querySelector('.short-deck-canvas');
+        const fallbackImg = wrap.querySelector('.short-deck-fallback');
+        const badgeEl = wrap.querySelector('.short-deck-badge');
+        const pulseEl = wrap.querySelector('.short-deck-center-pulse');
+        const pulseIcon = pulseEl.querySelector('span');
+        const loader = wrap.querySelector('.short-loader');
+        const scrubEl = wrap.querySelector('.short-deck-scrub');
+        const trackEl = wrap.querySelector('.short-deck-track');
+        const fillEl = wrap.querySelector('.short-deck-fill');
+        const playBtn = wrap.querySelector('.short-deck-btn');
+        const timeEl = wrap.querySelector('.short-deck-time');
+
+        const audio = document.createElement('audio');
+        audio.preload = 'auto';
+        audio.playsInline = true;
+        audio.src = audioUrl;
+
+        // Add slide boundary ticks to scrubber
+        const estDur = Number(deck.duration) || 1;
+        slides.forEach((s, idx) => {
+          if (idx === 0 || s.t <= 0) return;
+          const tick = document.createElement('div');
+          tick.className = 'short-deck-tick';
+          tick.style.left = Math.min(99, (s.t / estDur) * 100) + '%';
+          trackEl.appendChild(tick);
+        });
+
+        // ---- WebGL 2.5D Depth-Parallax Engine (with static text mask) ----
+        let gl = null;
+        let prog = null;
+        let loc = {};
+        let texImgA = null, texDepthA = null, texImgB = null, texDepthB = null, flatDepthTex = null;
+        let useWebGL = false;
+
+        try {
+          gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'high-performance' })
+            || canvas.getContext('experimental-webgl', { alpha: false, antialias: false });
+        } catch (_) { gl = null; }
+
+        if (gl) {
+          const vsSrc = `
+            attribute vec2 aPos;
+            varying vec2 vUv;
+            void main() {
+              vUv = vec2(aPos.x * 0.5 + 0.5, 0.5 - aPos.y * 0.5);
+              gl_Position = vec4(aPos, 0.0, 1.0);
+            }
+          `;
+          const fsSrc = `
+            precision highp float;
+            varying vec2 vUv;
+            uniform sampler2D uImgA;
+            uniform sampler2D uDepthA;
+            uniform sampler2D uImgB;
+            uniform sampler2D uDepthB;
+            uniform float uParA;
+            uniform float uParB;
+            uniform float uMix;
+            uniform vec2 uCam;
+            uniform float uZoom;
+
+            vec4 sampleParallax(sampler2D imgTex, sampler2D depthTex, float usePar, vec2 uv) {
+              if (usePar < 0.5) {
+                return texture2D(imgTex, uv);
+              }
+              vec2 dm0 = texture2D(depthTex, uv).rg;
+              float d0 = dm0.r;
+              float m0 = dm0.g;
+              // Iterative refinement keeps foreground silhouettes crisp & text 100% locked
+              vec2 baseShift = uCam * (d0 - 0.45) * m0;
+              vec2 uv1 = clamp(uv - baseShift, 0.002, 0.998);
+              vec2 dm1 = texture2D(depthTex, uv1).rg;
+              float m = min(m0, dm1.g);
+              float d = mix(d0, dm1.r, 0.5);
+              vec2 centered = (uv - 0.5) * (1.0 - uZoom * d * m) + 0.5;
+              vec2 uvFinal = clamp(centered - uCam * (d - 0.45) * m, 0.001, 0.999);
+              return texture2D(imgTex, uvFinal);
+            }
+
+            void main() {
+              vec4 colA = sampleParallax(uImgA, uDepthA, uParA, vUv);
+              if (uMix <= 0.001) {
+                gl_FragColor = colA;
+                return;
+              }
+              vec4 colB = sampleParallax(uImgB, uDepthB, uParB, vUv);
+              gl_FragColor = mix(colA, colB, uMix);
+            }
+          `;
+
+          const compile = (type, src) => {
+            const sh = gl.createShader(type);
+            gl.shaderSource(sh, src);
+            gl.compileShader(sh);
+            if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+              gl.deleteShader(sh);
+              return null;
+            }
+            return sh;
+          };
+          const vs = compile(gl.VERTEX_SHADER, vsSrc);
+          const fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+          if (vs && fs) {
+            prog = gl.createProgram();
+            gl.attachShader(prog, vs);
+            gl.attachShader(prog, fs);
+            gl.linkProgram(prog);
+            if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+              gl.useProgram(prog);
+              const buf = gl.createBuffer();
+              gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+              const aPos = gl.getAttribLocation(prog, 'aPos');
+              gl.enableVertexAttribArray(aPos);
+              gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+              loc = {
+                uImgA: gl.getUniformLocation(prog, 'uImgA'),
+                uDepthA: gl.getUniformLocation(prog, 'uDepthA'),
+                uImgB: gl.getUniformLocation(prog, 'uImgB'),
+                uDepthB: gl.getUniformLocation(prog, 'uDepthB'),
+                uParA: gl.getUniformLocation(prog, 'uParA'),
+                uParB: gl.getUniformLocation(prog, 'uParB'),
+                uMix: gl.getUniformLocation(prog, 'uMix'),
+                uCam: gl.getUniformLocation(prog, 'uCam'),
+                uZoom: gl.getUniformLocation(prog, 'uZoom'),
+              };
+
+              const makeTex = () => {
+                const t = gl.createTexture();
+                gl.bindTexture(gl.TEXTURE_2D, t);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+                gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+                return t;
+              };
+              texImgA = makeTex();
+              texDepthA = makeTex();
+              texImgB = makeTex();
+              texDepthB = makeTex();
+              flatDepthTex = makeTex();
+              gl.bindTexture(gl.TEXTURE_2D, flatDepthTex);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 0, 0, 255]));
+
+              gl.uniform1i(loc.uImgA, 0);
+              gl.uniform1i(loc.uDepthA, 1);
+              gl.uniform1i(loc.uImgB, 2);
+              gl.uniform1i(loc.uDepthB, 3);
+              useWebGL = true;
+            }
+          }
+        }
+
+        if (!useWebGL) {
+          canvas.style.display = 'none';
+          fallbackImg.style.display = 'block';
+        }
+
+        const resizeCanvas = () => {
+          if (!useWebGL) return;
+          const rect = stage.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const cw = Math.max(1, Math.round(rect.width * dpr));
+          const ch = Math.max(1, Math.round(rect.height * dpr));
+          if (canvas.width !== cw || canvas.height !== ch) {
+            canvas.width = cw;
+            canvas.height = ch;
+            gl.viewport(0, 0, cw, ch);
+          }
+        };
+        resizeCanvas();
+        const onResize = () => resizeCanvas();
+        window.addEventListener('resize', onResize);
+
+        // Asset cache for instant slide transitions
+        const imgCache = new Map();
+        const loadImg = (url) => {
+          if (!url) return Promise.resolve(null);
+          if (imgCache.has(url)) return imgCache.get(url);
+          const p = new Promise((resolve) => {
+            const im = new Image();
+            im.crossOrigin = 'anonymous';
+            im.decoding = 'async';
+            im.onload = () => resolve(im);
+            im.onerror = () => resolve(null);
+            im.src = url;
+          });
+          imgCache.set(url, p);
+          return p;
+        };
+
+        const preloadSlide = (idx) => {
+          if (idx < 0 || idx >= slides.length) return;
+          loadImg(slides[idx].src);
+          if (slides[idx].depth) loadImg(slides[idx].depth);
+        };
+
+        const uploadTex = (tex, im) => {
+          if (!gl || !tex || !im) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
+        };
+
+        let disposed = false;
+        let currentIdx = -1;
+        let prevPar = 0;
+        let curPar = 0;
+        let transitionStart = 0;
+        const TRANSITION_MS = 520;
+        let rafId = 0;
+        let hideControlsTimer = null;
+        let pulseTimer = null;
+        let motionTime = 0;
+        let lastFrameTs = performance.now();
+
+        const showControls = (autoHide = true) => {
+          wrap.classList.remove('controls-hidden');
+          if (hideControlsTimer) clearTimeout(hideControlsTimer);
+          if (autoHide && !audio.paused) {
+            hideControlsTimer = setTimeout(() => {
+              if (!audio.paused) wrap.classList.add('controls-hidden');
+            }, 3000);
+          }
+        };
+
+        const flashPulse = (icon) => {
+          pulseIcon.textContent = icon;
+          pulseEl.classList.add('show');
+          if (pulseTimer) clearTimeout(pulseTimer);
+          pulseTimer = setTimeout(() => pulseEl.classList.remove('show'), 420);
+        };
+
+        const updateBadge = (idx) => {
+          const s = slides[idx];
+          if (!s) return;
+          if (!s.parallax && idx === 0) {
+            badgeEl.textContent = 'Инфографика';
+          } else {
+            const totalParallax = slides.length - (slides[0] && !slides[0].parallax ? 1 : 0);
+            const num = slides[0] && !slides[0].parallax ? idx : idx + 1;
+            badgeEl.textContent = `Слайд ${num} / ${totalParallax} · 3D`;
+          }
+        };
+
+        const switchToSlide = async (idx) => {
+          if (idx === currentIdx || idx < 0 || idx >= slides.length) return;
+          const prevIdx = currentIdx;
+          currentIdx = idx;
+          updateBadge(idx);
+          preloadSlide(idx + 1);
+          preloadSlide(idx + 2);
+
+          const s = slides[idx];
+          const [im, dIm] = await Promise.all([loadImg(s.src), s.parallax ? loadImg(s.depth) : Promise.resolve(null)]);
+          if (disposed || currentIdx !== idx) return;
+
+          loader.classList.add('hidden');
+          if (!useWebGL) {
+            if (im) fallbackImg.src = im.src;
+            return;
+          }
+
+          if (prevIdx >= 0) {
+            // Move current B -> A so we crossfade smoothly from previous to new
+            const tmpImg = texImgA; texImgA = texImgB; texImgB = tmpImg;
+            const tmpDep = texDepthA; texDepthA = texDepthB; texDepthB = tmpDep;
+            prevPar = curPar;
+            uploadTex(texImgB, im);
+            if (s.parallax && dIm) {
+              uploadTex(texDepthB, dIm);
+              curPar = 1;
+            } else {
+              curPar = 0;
+            }
+            transitionStart = performance.now();
+          } else {
+            uploadTex(texImgA, im);
+            uploadTex(texImgB, im);
+            if (s.parallax && dIm) {
+              uploadTex(texDepthA, dIm);
+              uploadTex(texDepthB, dIm);
+              prevPar = 1;
+              curPar = 1;
+            } else {
+              prevPar = 0;
+              curPar = 0;
+            }
+            transitionStart = 0;
+          }
+        };
+
+        const getSlideIndexAt = (t) => {
+          let chosen = 0;
+          for (let i = 0; i < slides.length; i++) {
+            if (t >= slides[i].t) chosen = i;
+            else break;
+          }
+          return chosen;
+        };
+
+        const renderFrame = (now) => {
+          if (disposed) return;
+          rafId = requestAnimationFrame(renderFrame);
+
+          const dt = Math.min(0.05, (now - lastFrameTs) / 1000);
+          lastFrameTs = now;
+          if (!audio.paused) motionTime += dt;
+
+          const curT = audio.currentTime || 0;
+          const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : estDur;
+          fillEl.style.width = Math.min(100, (curT / Math.max(0.1, dur)) * 100) + '%';
+          timeEl.textContent = `${fmtTime(curT)} / ${fmtTime(dur)}`;
+
+          const targetIdx = getSlideIndexAt(curT);
+          if (targetIdx !== currentIdx) switchToSlide(targetIdx);
+
+          if (!useWebGL || currentIdx < 0) return;
+          resizeCanvas();
+
+          let mixVal = 1.0;
+          if (transitionStart > 0) {
+            const elapsed = now - transitionStart;
+            mixVal = Math.min(1.0, elapsed / TRANSITION_MS);
+            // Smoothstep easing
+            mixVal = mixVal * mixVal * (3.0 - 2.0 * mixVal);
+            if (elapsed >= TRANSITION_MS) transitionStart = 0;
+          }
+
+          // Smooth cinematic 3D camera drift (elliptical orbit + gentle breathing push)
+          const camX = Math.sin(motionTime * 0.55) * 0.022;
+          const camY = Math.cos(motionTime * 0.42) * 0.011;
+          const zoom = 0.022 * (0.5 - 0.5 * Math.cos(motionTime * 0.36));
+
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texImgA);
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, prevPar > 0.5 ? texDepthA : flatDepthTex);
+          gl.activeTexture(gl.TEXTURE2);
+          gl.bindTexture(gl.TEXTURE_2D, texImgB);
+          gl.activeTexture(gl.TEXTURE3);
+          gl.bindTexture(gl.TEXTURE_2D, curPar > 0.5 ? texDepthB : flatDepthTex);
+
+          gl.uniform1f(loc.uParA, prevPar);
+          gl.uniform1f(loc.uParB, curPar);
+          gl.uniform1f(loc.uMix, mixVal);
+          gl.uniform2f(loc.uCam, camX, camY);
+          gl.uniform1f(loc.uZoom, zoom);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+
+        const togglePlay = () => {
+          if (audio.paused) {
+            audio.play().catch(() => {});
+            playBtn.textContent = '⏸';
+            flashPulse('▶');
+            showControls(true);
+          } else {
+            audio.pause();
+            playBtn.textContent = '▶';
+            flashPulse('⏸');
+            showControls(false);
+          }
+        };
+
+        playBtn.addEventListener('click', (e) => { e.stopPropagation(); togglePlay(); });
+        stage.addEventListener('click', (e) => {
+          if (e.target.closest('.short-deck-controls')) return;
+          togglePlay();
+        });
+
+        const seekAtClientX = (clientX) => {
+          const rect = trackEl.getBoundingClientRect();
+          const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+          const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : estDur;
+          audio.currentTime = ratio * dur;
+          showControls(true);
+        };
+        let scrubbing = false;
+        scrubEl.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          scrubbing = true;
+          scrubEl.setPointerCapture(e.pointerId);
+          seekAtClientX(e.clientX);
+        });
+        scrubEl.addEventListener('pointermove', (e) => { if (scrubbing) seekAtClientX(e.clientX); });
+        scrubEl.addEventListener('pointerup', () => { scrubbing = false; });
+
+        audio.addEventListener('playing', () => {
+          loader.classList.add('hidden');
+          playBtn.textContent = '⏸';
+          showControls(true);
+        });
+        audio.addEventListener('waiting', () => loader.classList.remove('hidden'));
+        audio.addEventListener('ended', () => closeShortModal());
+        audio.addEventListener('error', () => {
+          loader.classList.add('hidden');
+          const errBox = document.createElement('div');
+          errBox.className = 'short-error-box';
+          errBox.innerHTML = '<div>Не удалось загрузить звук Short — проверьте интернет.</div>';
+          const retryBtn = document.createElement('button');
+          retryBtn.type = 'button';
+          retryBtn.className = 'btn-primary-sm';
+          retryBtn.textContent = 'Повторить загрузку';
+          retryBtn.addEventListener('click', () => mountShortDeck(deck));
+          errBox.appendChild(retryBtn);
+          wrap.appendChild(errBox);
+        });
+
+        // Start immediately: load first slide + preload next + start audio + start render loop
+        switchToSlide(0);
+        preloadSlide(1);
+        audio.play().catch(() => {
+          playBtn.textContent = '▶';
+          loader.classList.add('hidden');
+          showControls(false);
+        });
+        rafId = requestAnimationFrame(renderFrame);
+
+        activeShortCleanup = () => {
+          disposed = true;
+          cancelAnimationFrame(rafId);
+          if (hideControlsTimer) clearTimeout(hideControlsTimer);
+          if (pulseTimer) clearTimeout(pulseTimer);
+          window.removeEventListener('resize', onResize);
+          try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (_) {}
+          if (gl) {
+            try {
+              const ext = gl.getExtension('WEBGL_lose_context');
+              if (ext) ext.loseContext();
+            } catch (_) {}
+          }
+        };
       }
 
       function mountShortVideo(localShort) {
@@ -2419,14 +2921,18 @@
         document.body.style.overflow = 'hidden';
         syncTelegramNativeBars();
 
-        const localShort = resolveAsset(q.shortSrc);
-        if (localShort) {
-          mountShortVideo(localShort);
+        if (q.shortDeck && q.shortDeck.audio && Array.isArray(q.shortDeck.slides) && q.shortDeck.slides.length) {
+          mountShortDeck(q.shortDeck);
         } else {
-          const box = document.createElement('div');
-          box.className = 'short-no-video';
-          box.innerHTML = `<p style="color:#eef2f8;font-weight:600;margin-bottom:8px;">Видео-Short пока не прикреплён</p><p>${q.anchor ? '«' + q.anchor + '…»' : ''}</p>`;
-          shortPlayerArea.appendChild(box);
+          const localShort = resolveAsset(q.shortSrc);
+          if (localShort) {
+            mountShortVideo(localShort);
+          } else {
+            const box = document.createElement('div');
+            box.className = 'short-no-video';
+            box.innerHTML = `<p style="color:#eef2f8;font-weight:600;margin-bottom:8px;">Видео-Short пока не прикреплён</p><p>${q.anchor ? '«' + q.anchor + '…»' : ''}</p>`;
+            shortPlayerArea.appendChild(box);
+          }
         }
       }
 
