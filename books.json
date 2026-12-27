@@ -338,6 +338,18 @@
       "shortsCount": 31,
       "durationText": "1 ч 13 мин",
       "ready": true
+    },
+    {
+      "id": "lunnaya-raduga",
+      "title": "Лунная радуга",
+      "author": "Сергей Павлов, 1978",
+      "description": "Дилогия Сергея Павлова о косморазведчиках-экзотах и цене прорыва в Внеземелье: 16 разделов, 38 кругов вопросов, 472 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/lunnaya-raduga/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/lunnaya-raduga/",
+      "chaptersCount": 16,
+      "shortsCount": 0,
+      "durationText": "1 ч 0 мин",
+      "ready": true
     }
   ]
 }
