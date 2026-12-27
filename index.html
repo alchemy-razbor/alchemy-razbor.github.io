@@ -2806,14 +2806,37 @@
         scrubEl.addEventListener('pointermove', (e) => { if (scrubbing) seekAtClientX(e.clientX); });
         scrubEl.addEventListener('pointerup', () => { scrubbing = false; });
 
+        let wakeLockSentinel = null;
+        const acquireWakeLock = async () => {
+          if (disposed || wakeLockSentinel || !('wakeLock' in navigator)) return;
+          try {
+            wakeLockSentinel = await navigator.wakeLock.request('screen');
+            wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+          } catch (_) {}
+        };
+        const releaseWakeLock = () => {
+          if (!wakeLockSentinel) return;
+          try { wakeLockSentinel.release().catch(() => {}); } catch (_) {}
+          wakeLockSentinel = null;
+        };
+        const onVisChange = () => {
+          if (document.visibilityState === 'visible' && !audio.paused && !disposed) {
+            acquireWakeLock();
+          }
+        };
+        document.addEventListener('visibilitychange', onVisChange);
+
         audio.addEventListener('playing', () => {
           loader.classList.add('hidden');
           playBtn.textContent = '⏸';
           showControls(true);
+          acquireWakeLock();
         });
+        audio.addEventListener('pause', () => releaseWakeLock());
         audio.addEventListener('waiting', () => loader.classList.remove('hidden'));
-        audio.addEventListener('ended', () => closeShortModal());
+        audio.addEventListener('ended', () => { releaseWakeLock(); closeShortModal(); });
         audio.addEventListener('error', () => {
+          releaseWakeLock();
           loader.classList.add('hidden');
           const errBox = document.createElement('div');
           errBox.className = 'short-error-box';
@@ -2839,6 +2862,8 @@
 
         activeShortCleanup = () => {
           disposed = true;
+          releaseWakeLock();
+          document.removeEventListener('visibilitychange', onVisChange);
           cancelAnimationFrame(rafId);
           if (hideControlsTimer) clearTimeout(hideControlsTimer);
           if (pulseTimer) clearTimeout(pulseTimer);
