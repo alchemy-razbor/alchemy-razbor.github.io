@@ -326,6 +326,18 @@
       "shortsCount": 35,
       "durationText": "1 ч 20 мин",
       "ready": true
+    },
+    {
+      "id": "iskusstvo-voyny",
+      "title": "Искусство войны",
+      "author": "Сунь-цзы, V в. до н. э.",
+      "description": "Видеопересказ и разбор трактата Сунь-цзы «Искусство войны»: 17 разделов, 31 круг вопросов и 520 иллюстраций в стиле гунби и гохуа.",
+      "cover": "https://alchemy-razbor.github.io/iskusstvo-voyny/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/iskusstvo-voyny/",
+      "chaptersCount": 17,
+      "shortsCount": 0,
+      "durationText": "1 ч 13 мин",
+      "ready": true
     }
   ]
 }
