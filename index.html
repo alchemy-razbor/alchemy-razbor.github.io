@@ -101,10 +101,13 @@
     .app-shell {
       max-width: var(--max-w);
       margin: 0 auto;
-      padding: 12px 14px calc(34px + env(safe-area-inset-bottom, 0px));
+      padding: calc(12px + var(--tg-safe-top, 0px) + var(--tg-content-safe-top, 0px)) 14px calc(34px + max(env(safe-area-inset-bottom, 0px), var(--tg-safe-bottom, 0px), var(--tg-content-safe-bottom, 0px)));
       display: flex;
       flex-direction: column;
       gap: 12px;
+    }
+    html.tg-fullscreen .app-shell {
+      padding-top: calc(8px + var(--tg-safe-top, 0px) + var(--tg-content-safe-top, 0px));
     }
 
     /* ================= VIEW 1: LIBRARY (BOOK SHELF) ================= */
@@ -685,6 +688,44 @@
       overflow: hidden;
       user-select: none;
     }
+    .btn-stage-fs {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      z-index: 6;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(11, 15, 25, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+    }
+    .btn-stage-fs:hover {
+      background: rgba(11, 15, 25, 0.92);
+      border-color: var(--border-strong);
+    }
+    .stage-wrapper.stage-fs-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      border-radius: 0;
+      border: none;
+      background: #05070d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--tg-safe-top, 0px) 0 var(--tg-safe-bottom, 0px);
+    }
+    .stage-wrapper.stage-fs-fallback .stage-16x9 {
+      width: 100%;
+      max-height: 100dvh;
+    }
     .slide-img {
       position: absolute;
       inset: 0;
@@ -949,6 +990,10 @@
           <div class="spinner"></div>
           <span id="stagePlaceholderText">Подготовка иллюстрации…</span>
         </div>
+        <button id="btnStageFullscreen" class="btn-stage-fs" type="button" aria-label="На весь экран" title="На весь экран">
+          <svg id="iconFsEnter" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          <svg id="iconFsExit" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/></svg>
+        </button>
       </div>
     </main>
 
@@ -1108,6 +1153,31 @@
           if (typeof tgApp.setBackgroundColor === 'function') tgApp.setBackgroundColor('#0b0f19');
           if (typeof tgApp.setBottomBarColor === 'function') tgApp.setBottomBarColor('#0b0f19');
           if (typeof tgApp.disableVerticalSwipes === 'function') tgApp.disableVerticalSwipes();
+
+          const applyTgSafeInsets = () => {
+            try {
+              const root = document.documentElement.style;
+              const s = tgApp.safeAreaInset || {};
+              const cs = tgApp.contentSafeAreaInset || {};
+              root.setProperty('--tg-safe-top', (s.top || 0) + 'px');
+              root.setProperty('--tg-safe-bottom', (s.bottom || 0) + 'px');
+              root.setProperty('--tg-content-safe-top', (cs.top || 0) + 'px');
+              root.setProperty('--tg-content-safe-bottom', (cs.bottom || 0) + 'px');
+              document.documentElement.classList.toggle('tg-fullscreen', !!tgApp.isFullscreen);
+            } catch (_) {}
+          };
+          applyTgSafeInsets();
+          if (typeof tgApp.onEvent === 'function') {
+            tgApp.onEvent('safeAreaChanged', applyTgSafeInsets);
+            tgApp.onEvent('contentSafeAreaChanged', applyTgSafeInsets);
+            tgApp.onEvent('fullscreenChanged', applyTgSafeInsets);
+          }
+
+          // Request native fullscreen on mobile Telegram clients (Bot API 8.0+)
+          const tgPlatform = String(tgApp.platform || '').toLowerCase();
+          if ((tgPlatform === 'ios' || tgPlatform === 'android') && typeof tgApp.requestFullscreen === 'function') {
+            try { tgApp.requestFullscreen(); } catch (_) {}
+          }
         }
       } catch (_) {}
 
@@ -2768,6 +2838,49 @@
         else if (e.key === 'ArrowLeft') setCurrentTime(getCurrentTime() - 10);
         else if (e.key === 'ArrowRight') setCurrentTime(getCurrentTime() + 10);
       });
+
+      // Stage fullscreen toggle (works in Telegram Mini App + browsers + iOS fallback)
+      const btnStageFs = document.getElementById('btnStageFullscreen');
+      const iconFsEnter = document.getElementById('iconFsEnter');
+      const iconFsExit = document.getElementById('iconFsExit');
+      const stageWrapperEl = document.querySelector('.stage-wrapper');
+      function updateStageFsIcon() {
+        const active = Boolean(
+          document.fullscreenElement === stageWrapperEl ||
+          (stageWrapperEl && stageWrapperEl.classList.contains('stage-fs-fallback'))
+        );
+        if (iconFsEnter) iconFsEnter.style.display = active ? 'none' : '';
+        if (iconFsExit) iconFsExit.style.display = active ? '' : 'none';
+      }
+      if (btnStageFs && stageWrapperEl) {
+        btnStageFs.addEventListener('click', (e) => {
+          e.stopPropagation();
+          haptic('impact', 'light');
+          const inNativeFs = document.fullscreenElement === stageWrapperEl;
+          const inFallbackFs = stageWrapperEl.classList.contains('stage-fs-fallback');
+          if (inNativeFs && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          } else if (inFallbackFs) {
+            stageWrapperEl.classList.remove('stage-fs-fallback');
+            updateStageFsIcon();
+          } else if (stageWrapperEl.requestFullscreen && !isInsideTelegram) {
+            stageWrapperEl.requestFullscreen().catch(() => {
+              stageWrapperEl.classList.add('stage-fs-fallback');
+              updateStageFsIcon();
+            });
+          } else {
+            stageWrapperEl.classList.add('stage-fs-fallback');
+            updateStageFsIcon();
+          }
+        });
+        document.addEventListener('fullscreenchange', updateStageFsIcon);
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && stageWrapperEl.classList.contains('stage-fs-fallback')) {
+            stageWrapperEl.classList.remove('stage-fs-fallback');
+            updateStageFsIcon();
+          }
+        });
+      }
 
       // ================= BOOT =================
       async function boot() {
