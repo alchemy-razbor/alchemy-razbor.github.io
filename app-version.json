@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 8,
-  "latestVersionName": "1.0.7",
+  "latestVersionCode": 9,
+  "latestVersionName": "1.0.8",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Раздел «Мультфильмы» закреплён вверху каталога со счётчиком «1 мульт / 2 мульта / 5 мультов»."
+  "changelog": "Поддержка нового формата Shorts (1080p/2K слайды + OpenGL 3D-параллакс с неподвижным текстом + статичная инфографика) и их офлайн-загрузки."
 }
