@@ -350,6 +350,18 @@
       "shortsCount": 38,
       "durationText": "1 ч 0 мин",
       "ready": true
+    },
+    {
+      "id": "raskrashennaya-ptitsa",
+      "title": "Раскрашенная птица",
+      "author": "Ежи Косинский, 1965",
+      "description": "Полный иллюстрированный пересказ и разбор романа Ежи Косинского «Раскрашенная птица»: 21 раздел, 710 иллюстраций и 37 философских кругов.",
+      "cover": "https://alchemy-razbor.github.io/raskrashennaya-ptitsa/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/raskrashennaya-ptitsa/",
+      "chaptersCount": 21,
+      "shortsCount": 0,
+      "durationText": "1 ч 42 мин",
+      "ready": true
     }
   ]
 }
