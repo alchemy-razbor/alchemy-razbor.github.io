@@ -744,6 +744,12 @@
     }
     .stage-16x9.is-playing .slide-img { animation-play-state: running; }
     .slide-img.active { opacity: 1; }
+    .stage-fx-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 2; opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .stage-fx-canvas.active { opacity: 1; }
     @keyframes kb-0 {
       from { transform: scale(1.0) translate3d(0%, 0%, 0); }
       to   { transform: scale(1.08) translate3d(-2%, -1.2%, 0); }
@@ -1007,6 +1013,7 @@
       <div class="stage-16x9" id="stage16x9">
         <img id="slideLayerA" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
         <img id="slideLayerB" class="slide-img" alt="Иллюстрация к пересказу" decoding="async" />
+        <canvas id="stageFxCanvas" class="stage-fx-canvas" aria-hidden="true"></canvas>
         <div id="stagePlaceholder" class="stage-placeholder">
           <div class="spinner"></div>
           <span id="stagePlaceholderText">Подготовка иллюстрации…</span>
@@ -2067,6 +2074,211 @@
         img.src = resolved;
       }
 
+      // ================= LIVE ATMOSPHERE FX LAYER (Canvas 2D, 0 KB media) =================
+      const stageFxCanvas = document.getElementById('stageFxCanvas');
+      const stageFxCtx = stageFxCanvas ? stageFxCanvas.getContext('2d') : null;
+      const fxReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const fxState = {
+        type: '',
+        particles: [],
+        raf: 0,
+        lastTs: 0,
+        time: 0,
+        fadeTimer: 0,
+        w: 640,
+        h: 360,
+      };
+
+      function fxResize() {
+        if (!stageFxCanvas) return;
+        const rect = stage16x9.getBoundingClientRect();
+        const w = Math.max(320, Math.min(960, Math.round(rect.width)));
+        const h = Math.max(180, Math.round(w * 9 / 16));
+        if (stageFxCanvas.width !== w || stageFxCanvas.height !== h) {
+          stageFxCanvas.width = w;
+          stageFxCanvas.height = h;
+        }
+        fxState.w = w;
+        fxState.h = h;
+      }
+
+      function fxSpawn(type) {
+        const list = [];
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        if (type === 'snow') {
+          for (let i = 0; i < 65; i++) {
+            const z = rnd(0.4, 1.0);
+            list.push({ x: Math.random(), y: Math.random(), r: rnd(1.0, 2.8) * z, vy: rnd(0.05, 0.14) * z, vx: rnd(-0.025, 0.03), ph: Math.random() * 6.28, a: rnd(0.32, 0.78) * z });
+          }
+        } else if (type === 'rain') {
+          for (let i = 0; i < 85; i++) {
+            const z = rnd(0.5, 1.0);
+            list.push({ x: Math.random(), y: Math.random(), len: rnd(14, 28) * z, vy: rnd(0.95, 1.55) * z, a: rnd(0.14, 0.34) * z });
+          }
+        } else if (type === 'embers') {
+          for (let i = 0; i < 42; i++) {
+            const z = rnd(0.45, 1.0);
+            list.push({ x: Math.random(), y: rnd(0.2, 1.05), r: rnd(1.1, 2.6) * z, vy: rnd(0.06, 0.18) * z, vx: rnd(-0.03, 0.03), ph: Math.random() * 6.28, a: rnd(0.45, 0.92) * z });
+          }
+        } else if (type === 'dust') {
+          for (let i = 0; i < 48; i++) {
+            const z = rnd(0.4, 1.0);
+            list.push({ x: Math.random(), y: Math.random(), r: rnd(0.9, 2.4) * z, vy: rnd(-0.014, 0.014), vx: rnd(0.008, 0.024) * z, ph: Math.random() * 6.28, a: rnd(0.22, 0.58) * z });
+          }
+        } else if (type === 'fog') {
+          for (let i = 0; i < 7; i++) {
+            list.push({ x: Math.random(), y: rnd(0.52, 0.95), rx: rnd(0.26, 0.44), ry: rnd(0.11, 0.20), vx: rnd(0.008, 0.022), a: rnd(0.06, 0.13) });
+          }
+        }
+        return list;
+      }
+
+      function fxTick(now) {
+        fxState.raf = 0;
+        if (!stageFxCtx || !fxState.type || fxReducedMotion) return;
+        const hidden = document.visibilityState !== 'visible' || shortModal.classList.contains('open');
+        if (hidden || !isPlaying()) {
+          // Keep timer paused; playback/visibility handlers will restart when active
+          fxState.lastTs = now;
+          return;
+        }
+        const dt = fxState.lastTs ? Math.min(0.05, (now - fxState.lastTs) / 1000) : 0.016;
+        fxState.lastTs = now;
+        fxState.time += dt;
+
+        const w = fxState.w, h = fxState.h;
+        const ctx = stageFxCtx;
+        ctx.clearRect(0, 0, w, h);
+
+        const t = fxState.type;
+        if (t === 'snow') {
+          for (const p of fxState.particles) {
+            p.y += p.vy * dt;
+            p.x += (p.vx + Math.sin(fxState.time * 1.1 + p.ph) * 0.018) * dt;
+            if (p.y > 1.04) { p.y = -0.04; p.x = Math.random(); }
+            if (p.x < -0.04) p.x = 1.04; else if (p.x > 1.04) p.x = -0.04;
+            ctx.fillStyle = `rgba(245, 250, 255, ${p.a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r, 0, 6.2832);
+            ctx.fill();
+          }
+        } else if (t === 'rain') {
+          ctx.lineWidth = 1.15;
+          ctx.lineCap = 'round';
+          for (const p of fxState.particles) {
+            p.y += p.vy * dt;
+            p.x -= p.vy * 0.14 * dt;
+            if (p.y > 1.08) { p.y = -0.08; p.x = Math.random() * 1.18; }
+            const x1 = p.x * w, y1 = p.y * h;
+            ctx.strokeStyle = `rgba(205, 224, 248, ${p.a.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1 - p.len * 0.18, y1 + p.len);
+            ctx.stroke();
+          }
+        } else if (t === 'embers') {
+          const glowA = 0.08 + 0.045 * Math.sin(fxState.time * 3.1);
+          const grad = ctx.createLinearGradient(0, h, 0, h * 0.55);
+          grad.addColorStop(0, `rgba(255, 120, 35, ${glowA.toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 120, 35, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, h * 0.55, w, h * 0.45);
+          for (const p of fxState.particles) {
+            p.y -= p.vy * dt;
+            p.x += (p.vx + Math.sin(fxState.time * 2.4 + p.ph) * 0.025) * dt;
+            if (p.y < -0.05) { p.y = 1.04; p.x = Math.random(); }
+            if (p.x < -0.03) p.x = 1.03; else if (p.x > 1.03) p.x = -0.03;
+            const flicker = 0.6 + 0.4 * Math.sin(fxState.time * 6.0 + p.ph);
+            const alpha = (p.a * flicker * Math.min(1, p.y * 1.8)).toFixed(3);
+            ctx.fillStyle = `rgba(255, 190, 92, ${alpha})`;
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r, 0, 6.2832);
+            ctx.fill();
+          }
+        } else if (t === 'dust') {
+          const beam = ctx.createLinearGradient(0, 0, w * 0.72, h * 0.88);
+          beam.addColorStop(0, 'rgba(255, 224, 165, 0.065)');
+          beam.addColorStop(1, 'rgba(255, 224, 165, 0)');
+          ctx.fillStyle = beam;
+          ctx.fillRect(0, 0, w, h);
+          for (const p of fxState.particles) {
+            p.x += p.vx * dt;
+            p.y += (p.vy + Math.sin(fxState.time * 0.8 + p.ph) * 0.008) * dt;
+            if (p.x > 1.04) { p.x = -0.04; p.y = Math.random(); }
+            if (p.y < -0.04) p.y = 1.04; else if (p.y > 1.04) p.y = -0.04;
+            const tw = 0.55 + 0.45 * Math.sin(fxState.time * 1.9 + p.ph);
+            ctx.fillStyle = `rgba(255, 234, 186, ${(p.a * tw).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(p.x * w, p.y * h, p.r, 0, 6.2832);
+            ctx.fill();
+          }
+        } else if (t === 'fog') {
+          for (const p of fxState.particles) {
+            p.x += p.vx * dt;
+            if (p.x - p.rx > 1.1) p.x = -p.rx - 0.1;
+            const cx = p.x * w, cy = p.y * h, rx = p.rx * w, ry = p.ry * h;
+            const g = ctx.createRadialGradient(cx, cy, ry * 0.1, cx, cy, rx);
+            g.addColorStop(0, `rgba(218, 228, 238, ${p.a.toFixed(3)})`);
+            g.addColorStop(1, 'rgba(218, 228, 238, 0)');
+            ctx.fillStyle = g;
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1, ry / rx);
+            ctx.beginPath();
+            ctx.arc(0, 0, rx, 0, 6.2832);
+            ctx.fill();
+            ctx.restore();
+          }
+        } else if (t === 'light') {
+          const breath = 0.5 + 0.5 * Math.sin(fxState.time * 1.15);
+          const cx = w * 0.22, cy = h * 0.18, r = w * (0.48 + 0.08 * breath);
+          const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+          g.addColorStop(0, `rgba(255, 218, 138, ${(0.11 + 0.07 * breath).toFixed(3)})`);
+          g.addColorStop(0.55, `rgba(255, 198, 110, ${(0.04 + 0.025 * breath).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(255, 198, 110, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        fxState.raf = requestAnimationFrame(fxTick);
+      }
+
+      function ensureFxRunning() {
+        if (!stageFxCtx || !fxState.type || fxReducedMotion || fxState.raf) return;
+        if (document.visibilityState === 'visible' && !shortModal.classList.contains('open') && isPlaying()) {
+          fxState.lastTs = 0;
+          fxState.raf = requestAnimationFrame(fxTick);
+        }
+      }
+
+      function setStageFx(fxType) {
+        if (!stageFxCanvas || !stageFxCtx) return;
+        const allowed = ['snow', 'rain', 'embers', 'dust', 'fog', 'light'];
+        const next = allowed.includes(fxType) ? fxType : '';
+        if (next === fxState.type) {
+          ensureFxRunning();
+          return;
+        }
+        if (fxState.fadeTimer) { clearTimeout(fxState.fadeTimer); fxState.fadeTimer = 0; }
+        fxState.type = next;
+        if (!next || fxReducedMotion) {
+          stageFxCanvas.classList.remove('active');
+          if (fxState.raf) { cancelAnimationFrame(fxState.raf); fxState.raf = 0; }
+          fxState.fadeTimer = setTimeout(() => {
+            if (!fxState.type && stageFxCtx) stageFxCtx.clearRect(0, 0, fxState.w, fxState.h);
+          }, 920);
+          return;
+        }
+        fxResize();
+        fxState.particles = fxSpawn(next);
+        stageFxCanvas.classList.add('active');
+        ensureFxRunning();
+      }
+
+      window.addEventListener('resize', () => { if (fxState.type) fxResize(); });
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ensureFxRunning(); });
+      audio.addEventListener('playing', () => ensureFxRunning());
+
       function showSlide(slideIdx) {
         const ch = currentChapter();
         if (!ch || !ch.slides || !ch.slides.length) return;
@@ -2112,6 +2324,7 @@
 
         elSlideCaption.textContent = slide.title || ch.shortTitle || ch.title;
         elSlideCounter.textContent = `Слайд ${clamped + 1} / ${ch.slides.length}`;
+        setStageFx(slide.fx || '');
 
         const scheduleSlidePreloads = () => {
           for (let offset = 1; offset <= 2; offset++) {
