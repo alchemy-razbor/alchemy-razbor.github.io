@@ -362,6 +362,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 42 мин",
       "ready": true
+    },
+    {
+      "id": "sem-podzemnyh-korolej",
+      "title": "Семь подземных королей",
+      "author": "Александр Волков, 1964",
+      "description": "Алхимический разбор повести Александра Волкова «Семь подземных королей»: 14 разделов, 36 кругов вопросов и 426 акварельных иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/sem-podzemnyh-korolej/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/sem-podzemnyh-korolej/",
+      "chaptersCount": 14,
+      "shortsCount": 0,
+      "durationText": "52 мин",
+      "ready": true
     }
   ]
 }
