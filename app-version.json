@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 9,
-  "latestVersionName": "1.0.8",
+  "latestVersionCode": 10,
+  "latestVersionName": "1.0.9",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Поддержка нового формата Shorts (1080p/2K слайды + OpenGL 3D-параллакс с неподвижным текстом + статичная инфографика) и их офлайн-загрузки."
+  "changelog": "Поддержка защиты книг паролем (бейдж 18+ и запрос пароля при открытии карточки или по прямой ссылке)."
 }
