@@ -361,7 +361,9 @@
       "chaptersCount": 21,
       "shortsCount": 0,
       "durationText": "1 ч 42 мин",
-      "ready": true
+      "ready": true,
+      "ageRating": "18+",
+      "lockHash": "eb687fbf7c1801651f6a12ab30eece5f113086b24c42a3053bd77236d53a7143"
     },
     {
       "id": "sem-podzemnyh-korolej",
