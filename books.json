@@ -388,6 +388,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 12 мин",
       "ready": true
+    },
+    {
+      "id": "nepobedimyj",
+      "title": "Непобедимый",
+      "author": "Станислав Лем, 1964",
+      "description": "Иллюстрированный видеопересказ романа Станислава Лема «Непобедимый» по кругам вопросов: 17 разделов, 37 кругов разбора и 701 иллюстрация в стиле книжной НФ 1960-х.",
+      "cover": "https://alchemy-razbor.github.io/nepobedimyj/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/nepobedimyj/",
+      "chaptersCount": 17,
+      "shortsCount": 0,
+      "durationText": "1 ч 36 мин",
+      "ready": true
     }
   ]
 }
