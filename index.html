@@ -2786,19 +2786,29 @@
         const introCanvas = wrap.querySelector('.short-deck-intro-fx');
         const badgeEl = wrap.querySelector('.short-deck-badge');
 
-        // ---- Optional animated intro cover (v6.27 shortDeck.intro) ----
+        // ---- Optional animated intro cover (v6.27+ shortDeck.intro, matches render_intro_one) ----
         const rawIntro = (deck && deck.intro && deck.intro.src) ? deck.intro : null;
         const firstSlideAfterInfo = slides.length > 1 ? slides[1].t : 0;
         const introRawDur = rawIntro ? (Number(rawIntro.duration) > 0 ? Number(rawIntro.duration) : 5.0) : 0;
         const introEndSec = rawIntro
           ? Math.max(0.5, firstSlideAfterInfo > 0 ? Math.min(introRawDur, firstSlideAfterInfo * 0.5) : introRawDur)
           : 0;
-        const introZoom = rawIntro ? (Number.isFinite(Number(rawIntro.zoom)) ? Number(rawIntro.zoom) : 0.04) : 0;
+        const parseZoomPair = (z) => {
+          if (Array.isArray(z) && z.length >= 2) {
+            const a = Number(z[0]), b = Number(z[1]);
+            if (Number.isFinite(a) && Number.isFinite(b)) return [a, b];
+          }
+          const n = Number(z);
+          if (Number.isFinite(n) && n > 0) return n <= 0.5 ? [1.0, 1.0 + n] : [1.0, n];
+          return [1.0, 1.035];
+        };
+        const [introZoom0, introZoom1] = rawIntro ? parseZoomPair(rawIntro.zoom) : [1.0, 1.0];
         const introSeed = rawIntro ? (Number(rawIntro.seed) || 42) : 42;
         const introEffects = (rawIntro && Array.isArray(rawIntro.effects)) ? rawIntro.effects : [];
         const introCtx = (rawIntro && introCanvas) ? introCanvas.getContext('2d') : null;
         const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         let introLoaded = false;
+        let introBloomCanvas = null;
         let introHiddenBadge = '';
 
         const normColor = (c, def) => {
@@ -2818,33 +2828,53 @@
           };
         };
 
-        // Pre-seed particle clouds deterministically
+        // Pre-seed particle clouds deterministically (matches render_intro_one)
         const particleSets = new Map();
         introEffects.forEach((ef, idx) => {
           if (ef && ef.type === 'particles') {
             const rng = makeSeededRng(introSeed + idx * 97);
-            const count = Math.max(4, Math.min(60, Number(ef.count) || 24));
-            const x0 = ef.x0 != null ? Number(ef.x0) : 0.05;
-            const x1 = ef.x1 != null ? Number(ef.x1) : 0.95;
-            const y0 = ef.y0 != null ? Number(ef.y0) : 0.15;
-            const y1 = ef.y1 != null ? Number(ef.y1) : 0.95;
+            const count = Math.max(4, Math.min(80, Number(ef.count) || 36));
+            const speed = Number(ef.speed != null ? ef.speed : ef.freq) || 0.5;
             const pts = [];
             for (let i = 0; i < count; i++) {
               pts.push({
-                x: x0 + rng() * (x1 - x0),
-                y: y0 + rng() * (y1 - y0),
-                y0, y1,
-                r: (0.7 + rng() * 0.9) * (Number(ef.size) || 2.8),
-                spd: (0.55 + rng() * 0.9) * (Number(ef.speed) > 0 ? Number(ef.speed) : 0.045),
-                ph: rng() * Math.PI * 2,
-                drift: (rng() - 0.5) * 0.018,
+                x0: rng(),
+                y0: rng(),
+                r: 1.5 + rng() * 2.5,
+                spd: (0.6 + rng() * 0.8) * speed,
+                drift: -0.08 + rng() * 0.16,
               });
             }
             particleSets.set(idx, pts);
           }
         });
 
-        const drawIntroEffects = (tSec) => {
+        const buildBloomCanvas = (imgEl) => {
+          try {
+            const bw = 270, bh = 480;
+            const oc = document.createElement('canvas');
+            oc.width = bw; oc.height = bh;
+            const octx = oc.getContext('2d');
+            if (!octx) return null;
+            octx.drawImage(imgEl, 0, 0, bw, bh);
+            const id = octx.getImageData(0, 0, bw, bh);
+            const d = id.data;
+            for (let i = 0; i < d.length; i += 4) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              const bright = Math.max(0, Math.min(1, (lum - 165) / 90));
+              d[i] = Math.round(d[i] * bright);
+              d[i + 1] = Math.round(d[i + 1] * bright);
+              d[i + 2] = Math.round(d[i + 2] * bright);
+              d[i + 3] = bright > 0.01 ? 255 : 0;
+            }
+            octx.putImageData(id, 0, 0);
+            return oc;
+          } catch (_) {
+            return null;
+          }
+        };
+
+        const drawIntroEffects = (tNorm) => {
           if (!introCtx || !introCanvas || !introLoaded) return;
           const cw = introWrap.clientWidth || 360;
           const ch = introWrap.clientHeight || 640;
@@ -2859,51 +2889,53 @@
           introCtx.clearRect(0, 0, cw, ch);
           if (reduceMotion) return;
 
-          const minDim = Math.min(cw, ch);
           introCtx.save();
           introCtx.globalCompositeOperation = 'lighter';
 
           introEffects.forEach((ef, idx) => {
             if (!ef || !ef.type) return;
-            const intensity = Math.max(0, Math.min(1, Number(ef.intensity) || 0.3));
-            const freq = Number(ef.freq != null ? ef.freq : ef.speed) || 1.0;
-            const phase = Number(ef.phase) || 0;
-            const pulse = 0.55 + 0.45 * Math.sin(tSec * freq * 2.0 + phase);
-            const [cr, cg, cb] = normColor(ef.color, [140, 210, 255]);
-            const x = Number(ef.x != null ? ef.x : (ef.cx != null ? ef.cx : 0.5)) * cw;
-            const y = Number(ef.y != null ? ef.y : (ef.cy != null ? ef.cy : 0.5)) * ch;
+            const alpha = Math.max(0, Math.min(1, Number(ef.alpha != null ? ef.alpha : ef.intensity) || 0.18));
+            const speed = Number(ef.speed != null ? ef.speed : ef.freq) || 0.5;
+            const phase = 2.0 * Math.PI * (tNorm * speed);
+            const pulse = 0.5 + 0.5 * Math.sin(phase);
+            const [cr, cg, cb] = normColor(ef.color, [235, 225, 210]);
+            const cx = Number(ef.cx != null ? ef.cx : (ef.x != null ? ef.x : 0.5)) * cw;
+            const cy = Number(ef.cy != null ? ef.cy : (ef.y != null ? ef.y : 0.5)) * ch;
 
-            if (ef.type === 'point_glow') {
-              const r = (Number(ef.r) || 0.1) * minDim;
-              const grad = introCtx.createRadialGradient(x, y, 0, x, y, r * 1.4);
-              const a = intensity * pulse;
+            if (ef.type === 'ring_glow') {
+              const r0 = (Number(ef.r) || 0.28) * (0.94 + 0.12 * pulse) * cw;
+              const thick = Math.max(0.008, Number(ef.thickness) || 0.03) * cw;
+              const a = alpha * (0.55 + 0.45 * pulse);
+              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${a.toFixed(3)})`;
+              introCtx.lineWidth = Math.max(2, thick * 1.4);
+              introCtx.shadowColor = `rgba(${cr},${cg},${cb},${Math.min(1, a * 1.2).toFixed(3)})`;
+              introCtx.shadowBlur = thick * 2.2;
+              introCtx.beginPath();
+              introCtx.arc(cx, cy, r0, 0, Math.PI * 2);
+              introCtx.stroke();
+              introCtx.shadowBlur = 0;
+            } else if (ef.type === 'point_glow') {
+              const r0 = Math.max(0.03, Number(ef.r) || 0.22) * cw;
+              const rad = r0 * 2.4;
+              const a = alpha * (0.5 + 0.5 * pulse);
+              const grad = introCtx.createRadialGradient(cx, cy, 0, cx, cy, rad);
               grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
-              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${(a * 0.35).toFixed(3)})`);
+              grad.addColorStop(0.42, `rgba(${cr},${cg},${cb},${(a * 0.45).toFixed(3)})`);
               grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
               introCtx.fillStyle = grad;
               introCtx.beginPath();
-              introCtx.arc(x, y, r * 1.4, 0, Math.PI * 2);
+              introCtx.arc(cx, cy, rad, 0, Math.PI * 2);
               introCtx.fill();
-            } else if (ef.type === 'ring_glow') {
-              const r = (Number(ef.r) || 0.16) * minDim;
-              const lw = Math.max(2, (Number(ef.thickness) || 0.012) * minDim);
-              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${(intensity * pulse).toFixed(3)})`;
-              introCtx.lineWidth = lw;
-              introCtx.shadowColor = `rgba(${cr},${cg},${cb},${(intensity * 0.9).toFixed(3)})`;
-              introCtx.shadowBlur = lw * 3.5;
-              introCtx.beginPath();
-              introCtx.arc(x, y, r, 0, Math.PI * 2);
-              introCtx.stroke();
-              introCtx.shadowBlur = 0;
             } else if (ef.type === 'region_pulse') {
-              const rx = (Number(ef.rx != null ? ef.rx : ef.r) || 0.22) * cw;
-              const ry = (Number(ef.ry != null ? ef.ry : ef.r) || 0.14) * ch;
+              const rx = Math.max(0.05, Number(ef.rx != null ? ef.rx : ef.r) || 0.35) * cw * 2.2;
+              const ry = Math.max(0.05, Number(ef.ry != null ? ef.ry : ef.r) || 0.25) * ch * 2.2;
+              const a = alpha * pulse;
               introCtx.save();
-              introCtx.translate(x, y);
+              introCtx.translate(cx, cy);
               introCtx.scale(rx, ry);
               const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
-              const a = intensity * pulse * 0.85;
               grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(${cr},${cg},${cb},${(a * 0.42).toFixed(3)})`);
               grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
               introCtx.fillStyle = grad;
               introCtx.beginPath();
@@ -2911,82 +2943,106 @@
               introCtx.fill();
               introCtx.restore();
             } else if (ef.type === 'radar_sweep') {
-              const r = (Number(ef.r) || 0.22) * minDim;
-              const ang = (tSec * freq * 1.4 + phase) % (Math.PI * 2);
-              const span = 0.9;
+              const r0 = Math.max(0.05, Number(ef.r) || 0.42) * cw;
+              const sweepAng = (phase % (Math.PI * 2)) - Math.PI;
+              const span = 0.55;
               introCtx.save();
-              introCtx.translate(x, y);
+              introCtx.translate(cx, cy);
               introCtx.beginPath();
               introCtx.moveTo(0, 0);
-              introCtx.arc(0, 0, r, ang - span, ang);
+              introCtx.arc(0, 0, r0, sweepAng - span, sweepAng);
               introCtx.closePath();
-              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, r);
-              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${(intensity * 0.55).toFixed(3)})`);
-              grad.addColorStop(1, `rgba(${cr},${cg},${cb},${(intensity * 0.18).toFixed(3)})`);
+              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, r0);
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
               introCtx.fillStyle = grad;
               introCtx.fill();
-              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${(intensity * 0.9).toFixed(3)})`;
+              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${Math.min(1, alpha * 1.1).toFixed(3)})`;
               introCtx.lineWidth = 2;
               introCtx.beginPath();
               introCtx.moveTo(0, 0);
-              introCtx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+              introCtx.lineTo(Math.cos(sweepAng) * r0, Math.sin(sweepAng) * r0);
               introCtx.stroke();
               introCtx.restore();
             } else if (ef.type === 'scanner_beam') {
-              const bandH = Math.max(18, ch * 0.08);
-              const pos = (((tSec * freq * 0.35 + phase) % 1.2) - 0.1) * ch;
-              const grad = introCtx.createLinearGradient(0, pos - bandH, 0, pos + bandH);
-              const a = intensity * 0.75;
-              grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
-              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
-              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-              introCtx.fillStyle = grad;
-              introCtx.fillRect(0, pos - bandH, cw, bandH * 2);
+              const orient = ef.orientation || 'vertical';
+              const thick = Math.max(0.005, Number(ef.thickness) || 0.015);
+              const pos = 0.1 + 0.8 * (0.5 - 0.5 * Math.cos(phase));
+              if (orient === 'vertical') {
+                const px = pos * cw;
+                const halfW = Math.max(6, thick * cw * 2.6);
+                const grad = introCtx.createLinearGradient(px - halfW, 0, px + halfW, 0);
+                grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+                grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+                introCtx.fillStyle = grad;
+                introCtx.fillRect(px - halfW, 0, halfW * 2, ch);
+              } else {
+                const py = pos * ch;
+                const halfH = Math.max(6, thick * ch * 2.6);
+                const grad = introCtx.createLinearGradient(0, py - halfH, 0, py + halfH);
+                grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+                grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+                introCtx.fillStyle = grad;
+                introCtx.fillRect(0, py - halfH, cw, halfH * 2);
+              }
             } else if (ef.type === 'horizontal_sweep') {
-              const bandH = Math.max(12, (Number(ef.thickness) || 0.04) * ch);
-              const py = y + Math.sin(tSec * freq * 0.8 + phase) * ch * 0.08;
-              const grad = introCtx.createLinearGradient(0, py - bandH, 0, py + bandH);
-              const a = intensity * 0.75;
+              const widthB = Math.max(0.04, Number(ef.width) || 0.18);
+              const pos = -0.2 + 1.4 * ((tNorm * speed) % 1.0);
+              const px = pos * cw;
+              const halfW = widthB * cw * 2.4;
+              const grad = introCtx.createLinearGradient(px - halfW, 0, px + halfW, 0);
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${alpha.toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.fillRect(px - halfW, 0, halfW * 2, ch);
+            } else if (ef.type === 'horizon_flare') {
+              const y0 = (ef.y != null ? Number(ef.y) : 0.62) * ch;
+              const hb = Math.max(0.04, Number(ef.height) || 0.22) * ch * 2.2;
+              const a = alpha * (0.6 + 0.4 * pulse);
+              const grad = introCtx.createLinearGradient(0, y0 - hb, 0, y0 + hb);
               grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
               grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
               grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
               introCtx.fillStyle = grad;
-              introCtx.fillRect(0, py - bandH, cw, bandH * 2);
-            } else if (ef.type === 'horizon_flare') {
-              const rx = (Number(ef.rx) || 0.45) * cw;
-              const ry = (Number(ef.ry) || 0.07) * ch;
-              introCtx.save();
-              introCtx.translate(x, y);
-              introCtx.scale(rx, ry);
-              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
-              const a = intensity * pulse;
-              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
-              grad.addColorStop(0.45, `rgba(${cr},${cg},${cb},${(a * 0.35).toFixed(3)})`);
-              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
-              introCtx.fillStyle = grad;
-              introCtx.beginPath();
-              introCtx.arc(0, 0, 1, 0, Math.PI * 2);
-              introCtx.fill();
-              introCtx.restore();
+              introCtx.fillRect(0, y0 - hb, cw, hb * 2);
             } else if (ef.type === 'auto_bloom') {
-              const a = intensity * pulse * 0.14;
-              const grad = introCtx.createRadialGradient(cw * 0.5, ch * 0.46, minDim * 0.05, cw * 0.5, ch * 0.46, minDim * 0.72);
-              grad.addColorStop(0, `rgba(255,248,230,${a.toFixed(3)})`);
-              grad.addColorStop(1, 'rgba(255,248,230,0)');
-              introCtx.fillStyle = grad;
-              introCtx.fillRect(0, 0, cw, ch);
+              const strength = (Number(ef.strength != null ? ef.strength : ef.intensity) || 0.25) * (0.6 + 0.4 * pulse);
+              const a = Math.min(1, strength * 0.45);
+              if (introBloomCanvas) {
+                introCtx.save();
+                introCtx.globalAlpha = a;
+                introCtx.drawImage(introBloomCanvas, 0, 0, cw, ch);
+                introCtx.restore();
+              } else {
+                const grad = introCtx.createRadialGradient(cw * 0.5, ch * 0.46, cw * 0.05, cw * 0.5, ch * 0.46, ch * 0.5);
+                grad.addColorStop(0, `rgba(255,248,230,${(a * 0.55).toFixed(3)})`);
+                grad.addColorStop(1, 'rgba(255,248,230,0)');
+                introCtx.fillStyle = grad;
+                introCtx.fillRect(0, 0, cw, ch);
+              }
             } else if (ef.type === 'particles') {
               const pts = particleSets.get(idx);
+              const mode = ef.mode || 'ash';
+              const scaleR = cw / 540;
               if (pts) {
-                pts.forEach((pt) => {
-                  const spanY = Math.max(0.1, pt.y1 - pt.y0);
-                  const yy = pt.y1 - (((pt.y1 - pt.y) + tSec * pt.spd) % spanY);
-                  const xx = pt.x + Math.sin(tSec * 0.9 + pt.ph) * pt.drift;
-                  const twinkle = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 2.1 + pt.ph));
-                  const a = intensity * twinkle;
+                pts.forEach((pt, i) => {
+                  let py;
+                  if (mode === 'embers') {
+                    py = ((pt.y0 - tNorm * 0.25 * pt.spd) % 1.0 + 1.0) % 1.0;
+                  } else if (mode === 'snow') {
+                    py = ((pt.y0 + tNorm * 0.22 * pt.spd) % 1.0 + 1.0) % 1.0;
+                  } else {
+                    py = ((pt.y0 + tNorm * 0.12 * pt.spd) % 1.0 + 1.0) % 1.0;
+                  }
+                  const px = ((pt.x0 + pt.drift * Math.sin(2.0 * Math.PI * tNorm + i)) % 1.0 + 1.0) % 1.0;
+                  const twinkle = 0.55 + 0.45 * Math.sin(phase * 2.0 + i);
+                  const a = alpha * twinkle;
                   introCtx.fillStyle = `rgba(${cr},${cg},${cb},${a.toFixed(3)})`;
                   introCtx.beginPath();
-                  introCtx.arc(xx * cw, yy * ch, pt.r, 0, Math.PI * 2);
+                  introCtx.arc(px * cw, py * ch, pt.r * scaleR, 0, Math.PI * 2);
                   introCtx.fill();
                 });
               }
@@ -2996,7 +3052,13 @@
         };
 
         if (rawIntro && introWrap && introImg) {
-          introImg.onload = () => { introLoaded = true; };
+          introImg.crossOrigin = 'anonymous';
+          introImg.onload = () => {
+            introLoaded = true;
+            if (introEffects.some((e) => e && e.type === 'auto_bloom')) {
+              introBloomCanvas = buildBloomCanvas(introImg);
+            }
+          };
           introImg.onerror = () => { introLoaded = false; introWrap.classList.add('hidden'); };
           introImg.src = resolveAsset(rawIntro.src);
           introWrap.classList.remove('hidden');
@@ -3325,10 +3387,11 @@
               ? Math.max(0, (introEndSec - curT) / fadeOutWindow)
               : 1.0;
             introWrap.style.opacity = op.toFixed(3);
-            const prog01 = Math.max(0, Math.min(1, curT / introEndSec));
-            const scaleVal = 1.0 + (reduceMotion ? 0 : introZoom * prog01);
-            introImg.style.transform = `scale(${scaleVal.toFixed(4)})`;
-            drawIntroEffects(curT);
+            const tNorm = Math.max(0, Math.min(1, curT / introEndSec));
+            const ease = 0.5 * (1.0 - Math.cos(Math.PI * tNorm));
+            const scaleVal = reduceMotion ? 1.0 : (introZoom0 + (introZoom1 - introZoom0) * ease);
+            introWrap.style.transform = `scale(${scaleVal.toFixed(4)})`;
+            drawIntroEffects(tNorm);
             if (!introHiddenBadge) {
               introHiddenBadge = badgeEl.textContent || 'Инфографика';
               badgeEl.textContent = 'Заставка';
@@ -3336,6 +3399,7 @@
           } else {
             if (introWrap && !introWrap.classList.contains('hidden')) {
               introWrap.classList.add('hidden');
+              introWrap.style.transform = '';
             }
             if (introHiddenBadge) {
               badgeEl.textContent = introHiddenBadge;

@@ -1,6 +1,6 @@
 {
-  "latestVersionCode": 11,
-  "latestVersionName": "1.0.10",
+  "latestVersionCode": 12,
+  "latestVersionName": "1.0.11",
   "apkUrl": "https://alchemy-razbor.github.io/download/vizor-android.apk",
-  "changelog": "Поддержка анимированных заставок Shorts (shortDeck.intro: cover.webp + 9 процедурных эффектов anim_plan.json), их офлайн-загрузки и удержания экрана включённым во время круга."
+  "changelog": "Точная поддержка всех параметров заставок Shorts (anim_plan.json: alpha/strength, zoom [от, до], mode частиц, width/height/orientation/thickness)."
 }
