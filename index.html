@@ -946,6 +946,10 @@
     .short-deck-stage { position: relative; aspect-ratio: 9 / 16; max-width: 100%; max-height: 100%; width: auto; height: 100%; display: flex; align-items: center; justify-content: center; background: #05070d; overflow: hidden; }
     .short-deck-canvas, .short-deck-fallback { width: 100%; height: 100%; display: block; object-fit: contain; }
     .short-deck-fallback { display: none; }
+    .short-deck-intro { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; background: #05070d; transition: opacity 0.1s linear; }
+    .short-deck-intro.hidden { display: none; }
+    .short-deck-intro-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center center; will-change: transform; }
+    .short-deck-intro-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .short-deck-badge { position: absolute; top: calc(12px + var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)); left: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(8, 12, 22, 0.72); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; font-size: 11px; font-weight: 600; backdrop-filter: blur(8px); pointer-events: none; z-index: 4; transition: opacity 0.25s ease; }
     .short-deck-controls { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, rgba(0,0,0,0.88) 0%, rgba(0,0,0,0.55) 65%, transparent 100%); display: flex; flex-direction: column; gap: 8px; z-index: 4; transition: opacity 0.25s ease; }
     .short-deck-wrap.controls-hidden .short-deck-controls,
@@ -2756,6 +2760,10 @@
           <div class="short-deck-stage">
             <canvas class="short-deck-canvas"></canvas>
             <img class="short-deck-fallback" alt="" />
+            <div class="short-deck-intro hidden">
+              <img class="short-deck-intro-img" alt="" />
+              <canvas class="short-deck-intro-fx"></canvas>
+            </div>
             <div class="short-deck-badge">Инфографика</div>
             <div class="short-deck-center-pulse"><span>▶</span></div>
             <div class="short-loader"><div class="spinner"></div><span>Загрузка Short…</span></div>
@@ -2773,7 +2781,226 @@
         const stage = wrap.querySelector('.short-deck-stage');
         const canvas = wrap.querySelector('.short-deck-canvas');
         const fallbackImg = wrap.querySelector('.short-deck-fallback');
+        const introWrap = wrap.querySelector('.short-deck-intro');
+        const introImg = wrap.querySelector('.short-deck-intro-img');
+        const introCanvas = wrap.querySelector('.short-deck-intro-fx');
         const badgeEl = wrap.querySelector('.short-deck-badge');
+
+        // ---- Optional animated intro cover (v6.27 shortDeck.intro) ----
+        const rawIntro = (deck && deck.intro && deck.intro.src) ? deck.intro : null;
+        const firstSlideAfterInfo = slides.length > 1 ? slides[1].t : 0;
+        const introRawDur = rawIntro ? (Number(rawIntro.duration) > 0 ? Number(rawIntro.duration) : 5.0) : 0;
+        const introEndSec = rawIntro
+          ? Math.max(0.5, firstSlideAfterInfo > 0 ? Math.min(introRawDur, firstSlideAfterInfo * 0.5) : introRawDur)
+          : 0;
+        const introZoom = rawIntro ? (Number.isFinite(Number(rawIntro.zoom)) ? Number(rawIntro.zoom) : 0.04) : 0;
+        const introSeed = rawIntro ? (Number(rawIntro.seed) || 42) : 42;
+        const introEffects = (rawIntro && Array.isArray(rawIntro.effects)) ? rawIntro.effects : [];
+        const introCtx = (rawIntro && introCanvas) ? introCanvas.getContext('2d') : null;
+        const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+        let introLoaded = false;
+        let introHiddenBadge = '';
+
+        const normColor = (c, def) => {
+          const arr = (Array.isArray(c) && c.length >= 3) ? c : def;
+          const isUnit = Math.max(arr[0], arr[1], arr[2]) <= 1.05;
+          const k = isUnit ? 255 : 1;
+          return [Math.round(Math.max(0, Math.min(255, arr[0] * k))),
+                  Math.round(Math.max(0, Math.min(255, arr[1] * k))),
+                  Math.round(Math.max(0, Math.min(255, arr[2] * k)))];
+        };
+
+        const makeSeededRng = (seed) => {
+          let s = (Math.floor(seed) || 1) >>> 0;
+          return () => {
+            s = (s * 1664525 + 1013904223) >>> 0;
+            return s / 4294967296;
+          };
+        };
+
+        // Pre-seed particle clouds deterministically
+        const particleSets = new Map();
+        introEffects.forEach((ef, idx) => {
+          if (ef && ef.type === 'particles') {
+            const rng = makeSeededRng(introSeed + idx * 97);
+            const count = Math.max(4, Math.min(60, Number(ef.count) || 24));
+            const x0 = ef.x0 != null ? Number(ef.x0) : 0.05;
+            const x1 = ef.x1 != null ? Number(ef.x1) : 0.95;
+            const y0 = ef.y0 != null ? Number(ef.y0) : 0.15;
+            const y1 = ef.y1 != null ? Number(ef.y1) : 0.95;
+            const pts = [];
+            for (let i = 0; i < count; i++) {
+              pts.push({
+                x: x0 + rng() * (x1 - x0),
+                y: y0 + rng() * (y1 - y0),
+                y0, y1,
+                r: (0.7 + rng() * 0.9) * (Number(ef.size) || 2.8),
+                spd: (0.55 + rng() * 0.9) * (Number(ef.speed) > 0 ? Number(ef.speed) : 0.045),
+                ph: rng() * Math.PI * 2,
+                drift: (rng() - 0.5) * 0.018,
+              });
+            }
+            particleSets.set(idx, pts);
+          }
+        });
+
+        const drawIntroEffects = (tSec) => {
+          if (!introCtx || !introCanvas || !introLoaded) return;
+          const cw = introWrap.clientWidth || 360;
+          const ch = introWrap.clientHeight || 640;
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const tw = Math.max(1, Math.round(cw * dpr));
+          const th = Math.max(1, Math.round(ch * dpr));
+          if (introCanvas.width !== tw || introCanvas.height !== th) {
+            introCanvas.width = tw;
+            introCanvas.height = th;
+          }
+          introCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          introCtx.clearRect(0, 0, cw, ch);
+          if (reduceMotion) return;
+
+          const minDim = Math.min(cw, ch);
+          introCtx.save();
+          introCtx.globalCompositeOperation = 'lighter';
+
+          introEffects.forEach((ef, idx) => {
+            if (!ef || !ef.type) return;
+            const intensity = Math.max(0, Math.min(1, Number(ef.intensity) || 0.3));
+            const freq = Number(ef.freq != null ? ef.freq : ef.speed) || 1.0;
+            const phase = Number(ef.phase) || 0;
+            const pulse = 0.55 + 0.45 * Math.sin(tSec * freq * 2.0 + phase);
+            const [cr, cg, cb] = normColor(ef.color, [140, 210, 255]);
+            const x = Number(ef.x != null ? ef.x : (ef.cx != null ? ef.cx : 0.5)) * cw;
+            const y = Number(ef.y != null ? ef.y : (ef.cy != null ? ef.cy : 0.5)) * ch;
+
+            if (ef.type === 'point_glow') {
+              const r = (Number(ef.r) || 0.1) * minDim;
+              const grad = introCtx.createRadialGradient(x, y, 0, x, y, r * 1.4);
+              const a = intensity * pulse;
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${(a * 0.35).toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.beginPath();
+              introCtx.arc(x, y, r * 1.4, 0, Math.PI * 2);
+              introCtx.fill();
+            } else if (ef.type === 'ring_glow') {
+              const r = (Number(ef.r) || 0.16) * minDim;
+              const lw = Math.max(2, (Number(ef.thickness) || 0.012) * minDim);
+              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${(intensity * pulse).toFixed(3)})`;
+              introCtx.lineWidth = lw;
+              introCtx.shadowColor = `rgba(${cr},${cg},${cb},${(intensity * 0.9).toFixed(3)})`;
+              introCtx.shadowBlur = lw * 3.5;
+              introCtx.beginPath();
+              introCtx.arc(x, y, r, 0, Math.PI * 2);
+              introCtx.stroke();
+              introCtx.shadowBlur = 0;
+            } else if (ef.type === 'region_pulse') {
+              const rx = (Number(ef.rx != null ? ef.rx : ef.r) || 0.22) * cw;
+              const ry = (Number(ef.ry != null ? ef.ry : ef.r) || 0.14) * ch;
+              introCtx.save();
+              introCtx.translate(x, y);
+              introCtx.scale(rx, ry);
+              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
+              const a = intensity * pulse * 0.85;
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.beginPath();
+              introCtx.arc(0, 0, 1, 0, Math.PI * 2);
+              introCtx.fill();
+              introCtx.restore();
+            } else if (ef.type === 'radar_sweep') {
+              const r = (Number(ef.r) || 0.22) * minDim;
+              const ang = (tSec * freq * 1.4 + phase) % (Math.PI * 2);
+              const span = 0.9;
+              introCtx.save();
+              introCtx.translate(x, y);
+              introCtx.beginPath();
+              introCtx.moveTo(0, 0);
+              introCtx.arc(0, 0, r, ang - span, ang);
+              introCtx.closePath();
+              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, r);
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${(intensity * 0.55).toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},${(intensity * 0.18).toFixed(3)})`);
+              introCtx.fillStyle = grad;
+              introCtx.fill();
+              introCtx.strokeStyle = `rgba(${cr},${cg},${cb},${(intensity * 0.9).toFixed(3)})`;
+              introCtx.lineWidth = 2;
+              introCtx.beginPath();
+              introCtx.moveTo(0, 0);
+              introCtx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+              introCtx.stroke();
+              introCtx.restore();
+            } else if (ef.type === 'scanner_beam') {
+              const bandH = Math.max(18, ch * 0.08);
+              const pos = (((tSec * freq * 0.35 + phase) % 1.2) - 0.1) * ch;
+              const grad = introCtx.createLinearGradient(0, pos - bandH, 0, pos + bandH);
+              const a = intensity * 0.75;
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.fillRect(0, pos - bandH, cw, bandH * 2);
+            } else if (ef.type === 'horizontal_sweep') {
+              const bandH = Math.max(12, (Number(ef.thickness) || 0.04) * ch);
+              const py = y + Math.sin(tSec * freq * 0.8 + phase) * ch * 0.08;
+              const grad = introCtx.createLinearGradient(0, py - bandH, 0, py + bandH);
+              const a = intensity * 0.75;
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+              grad.addColorStop(0.5, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.fillRect(0, py - bandH, cw, bandH * 2);
+            } else if (ef.type === 'horizon_flare') {
+              const rx = (Number(ef.rx) || 0.45) * cw;
+              const ry = (Number(ef.ry) || 0.07) * ch;
+              introCtx.save();
+              introCtx.translate(x, y);
+              introCtx.scale(rx, ry);
+              const grad = introCtx.createRadialGradient(0, 0, 0, 0, 0, 1);
+              const a = intensity * pulse;
+              grad.addColorStop(0, `rgba(${cr},${cg},${cb},${a.toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(${cr},${cg},${cb},${(a * 0.35).toFixed(3)})`);
+              grad.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+              introCtx.fillStyle = grad;
+              introCtx.beginPath();
+              introCtx.arc(0, 0, 1, 0, Math.PI * 2);
+              introCtx.fill();
+              introCtx.restore();
+            } else if (ef.type === 'auto_bloom') {
+              const a = intensity * pulse * 0.14;
+              const grad = introCtx.createRadialGradient(cw * 0.5, ch * 0.46, minDim * 0.05, cw * 0.5, ch * 0.46, minDim * 0.72);
+              grad.addColorStop(0, `rgba(255,248,230,${a.toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(255,248,230,0)');
+              introCtx.fillStyle = grad;
+              introCtx.fillRect(0, 0, cw, ch);
+            } else if (ef.type === 'particles') {
+              const pts = particleSets.get(idx);
+              if (pts) {
+                pts.forEach((pt) => {
+                  const spanY = Math.max(0.1, pt.y1 - pt.y0);
+                  const yy = pt.y1 - (((pt.y1 - pt.y) + tSec * pt.spd) % spanY);
+                  const xx = pt.x + Math.sin(tSec * 0.9 + pt.ph) * pt.drift;
+                  const twinkle = 0.4 + 0.6 * (0.5 + 0.5 * Math.sin(tSec * 2.1 + pt.ph));
+                  const a = intensity * twinkle;
+                  introCtx.fillStyle = `rgba(${cr},${cg},${cb},${a.toFixed(3)})`;
+                  introCtx.beginPath();
+                  introCtx.arc(xx * cw, yy * ch, pt.r, 0, Math.PI * 2);
+                  introCtx.fill();
+                });
+              }
+            }
+          });
+          introCtx.restore();
+        };
+
+        if (rawIntro && introWrap && introImg) {
+          introImg.onload = () => { introLoaded = true; };
+          introImg.onerror = () => { introLoaded = false; introWrap.classList.add('hidden'); };
+          introImg.src = resolveAsset(rawIntro.src);
+          introWrap.classList.remove('hidden');
+        }
         const pulseEl = wrap.querySelector('.short-deck-center-pulse');
         const pulseIcon = pulseEl.querySelector('span');
         const loader = wrap.querySelector('.short-loader');
@@ -3089,7 +3316,34 @@
           const targetIdx = getSlideIndexAt(curT);
           if (targetIdx !== currentIdx) switchToSlide(targetIdx);
 
-          if (!useWebGL || currentIdx < 0) return;
+          // Update optional v6.27 animated cover intro (runs over beginning of static infographic)
+          const introActive = Boolean(rawIntro && introLoaded && curT < introEndSec);
+          if (introActive) {
+            introWrap.classList.remove('hidden');
+            const fadeOutWindow = 0.55;
+            const op = curT > introEndSec - fadeOutWindow
+              ? Math.max(0, (introEndSec - curT) / fadeOutWindow)
+              : 1.0;
+            introWrap.style.opacity = op.toFixed(3);
+            const prog01 = Math.max(0, Math.min(1, curT / introEndSec));
+            const scaleVal = 1.0 + (reduceMotion ? 0 : introZoom * prog01);
+            introImg.style.transform = `scale(${scaleVal.toFixed(4)})`;
+            drawIntroEffects(curT);
+            if (!introHiddenBadge) {
+              introHiddenBadge = badgeEl.textContent || 'Инфографика';
+              badgeEl.textContent = 'Заставка';
+            }
+          } else {
+            if (introWrap && !introWrap.classList.contains('hidden')) {
+              introWrap.classList.add('hidden');
+            }
+            if (introHiddenBadge) {
+              badgeEl.textContent = introHiddenBadge;
+              introHiddenBadge = '';
+            }
+          }
+
+          if (!useWebGL || currentIdx < 0 || (introActive && curT < introEndSec - 0.55)) return;
           resizeCanvas();
 
           let mixVal = 1.0;
