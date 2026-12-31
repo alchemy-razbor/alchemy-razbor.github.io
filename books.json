@@ -400,6 +400,18 @@
       "shortsCount": 0,
       "durationText": "1 ч 36 мин",
       "ready": true
+    },
+    {
+      "id": "eden",
+      "title": "Эдем",
+      "author": "Станислав Лем, 1959",
+      "description": "Визуальный пересказ в два голоса по роману Станислава Лема «Эдем»: 28 разделов, 36 кругов вопросов и 1 103 иллюстрации в стиле книжной гуаши 1950-х.",
+      "cover": "https://alchemy-razbor.github.io/eden/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/eden/",
+      "chaptersCount": 28,
+      "shortsCount": 0,
+      "durationText": "2 ч 28 мин",
+      "ready": true
     }
   ]
 }

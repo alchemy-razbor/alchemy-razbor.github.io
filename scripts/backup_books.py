@@ -213,11 +213,12 @@ def main():
 
     print(f"\nDONE! Backed up {manifest['totalBooksCount']}/{len(books)} books + hub + android -> {args.dest} ({manifest['totalSizeMB']/1024:.2f} GB total)")
 
-    # 4. Also keep pandem-2 in sync if present (media store for pandem chapters 17-20)
-    pandem2 = args.workspace / "pandem-2"
-    if pandem2.is_dir() and (pandem2 / ".git").is_dir():
-        p2_stats = sync_repo(pandem2, args.dest / "pandem-2")
-        print(f"[EXTRA]   pandem-2                            : {p2_stats['files']:4d} files, {p2_stats['sizeMB']:6.1f} MB (copied={p2_stats['copied']:4d}, skipped={p2_stats['skipped']:4d})")
+    # 4. Also keep companion split-media repos in sync if present
+    for extra_slug in ("pandem-2", "eden-2"):
+        extra_dir = args.workspace / extra_slug
+        if extra_dir.is_dir() and (extra_dir / ".git").is_dir():
+            e_stats = sync_repo(extra_dir, args.dest / extra_slug)
+            print(f"[EXTRA]   {extra_slug:36s}: {e_stats['files']:4d} files, {e_stats['sizeMB']:6.1f} MB (copied={e_stats['copied']:4d}, skipped={e_stats['skipped']:4d})")
 
     # 5. Mirror backup to secondary drives (e.g., S:\Archive\Github)
     for mirror in DEFAULT_MIRRORS:
