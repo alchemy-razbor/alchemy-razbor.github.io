@@ -138,10 +138,24 @@ python c:\\Users\\1\\Downloads\\GitHub\\alchemy-razbor-hub\\scripts\\backup_book
     (dest / "RESTORE.md").write_text(text, encoding="utf-8")
 
 
+def mirror_folder(src_dir: Path, dst_dir: Path, label: str):
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    rc = subprocess.run(
+        ["robocopy", str(src_dir), str(dst_dir), "/MIR", "/R:2", "/W:2", "/MT:8", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    ).returncode
+    if rc < 8:
+        print(f"[MIRROR]  Synced {label} -> {dst_dir} (robocopy exit={rc})")
+    else:
+        print(f"[MIRROR]  WARNING: robocopy {dst_dir} returned error code {rc}", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--workspace", type=Path, default=DEFAULT_WORKSPACE)
     ap.add_argument("--dest", type=Path, default=DEFAULT_DEST)
+    ap.add_argument("--only", type=str, default=None, help="Differential backup: hub + this book slug (+ <slug>-2 if present) only")
     args = ap.parse_args()
 
     hub_dir = args.workspace / "alchemy-razbor-hub"
@@ -152,24 +166,50 @@ def main():
 
     args.dest.mkdir(parents=True, exist_ok=True)
     books = json.loads(books_json.read_text(encoding="utf-8"))["books"]
+    manifest_path = args.dest / "backup_manifest.json"
+    only_slug = args.only.strip() if args.only else None
 
-    manifest = {
-        "updatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "dest": str(args.dest),
-        "hub": None,
-        "android": None,
-        "books": {},
-        "missing": [],
-    }
+    if only_slug and manifest_path.is_file():
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except Exception:
+            manifest = {"books": {}, "missing": []}
+        manifest.setdefault("books", {})
+        manifest["missing"] = []
+        manifest["updatedAt"] = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        manifest["dest"] = str(args.dest)
+    else:
+        manifest = {
+            "updatedAt": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "dest": str(args.dest),
+            "hub": None,
+            "android": None,
+            "books": {},
+            "missing": [],
+        }
+
+    # Track exact folders to mirror when --only is set
+    only_mirror_slugs = ["alchemy-razbor.github.io"]
 
     # 1. Backup Hub
     hub_stats = sync_repo(hub_dir, args.dest / "alchemy-razbor.github.io")
     manifest["hub"] = hub_stats
     print(f"[HUB]     alchemy-razbor.github.io: {hub_stats['files']} files, {hub_stats['sizeMB']:.1f} MB (copied={hub_stats['copied']}, skipped={hub_stats['skipped']})")
 
-    # 2. Backup all books from books.json
-    total_books_mb = 0.0
-    for b in books:
+    # 2. Backup books from books.json (all, or just --only <slug>)
+    if only_slug:
+        matched_books = [
+            b for b in books
+            if b["id"].lower() == only_slug.lower()
+            or b["baseUrl"].rstrip("/").split("/")[-1].lower() == only_slug.lower()
+        ]
+        if not matched_books:
+            print(f"ERROR: book '{only_slug}' not found in books.json!", file=sys.stderr)
+            sys.exit(1)
+    else:
+        matched_books = books
+
+    for b in matched_books:
         bid = b["id"]
         slug = b["baseUrl"].rstrip("/").split("/")[-1]
         candidates = [
@@ -189,35 +229,45 @@ def main():
         stats["title"] = b.get("title", "")
         stats["author"] = b.get("author", "")
         manifest["books"][slug] = stats
-        total_books_mb += stats["sizeMB"]
+        if only_slug:
+            only_mirror_slugs.append(slug)
         print(f"[BOOK]    {slug:36s}: {stats['files']:4d} files, {stats['sizeMB']:6.1f} MB (copied={stats['copied']:4d}, skipped={stats['skipped']:4d})")
 
-    # 3. Backup Android app source
-    android_dir = args.workspace / "alchemy-razbor-android"
-    if (android_dir / ".git").is_dir():
-        and_stats = sync_repo(android_dir, args.dest / "alchemy-razbor-android")
-        manifest["android"] = and_stats
-        print(f"[ANDROID] alchemy-razbor-android:     {and_stats['files']:4d} files, {and_stats['sizeMB']:6.1f} MB (copied={and_stats['copied']:4d}, skipped={and_stats['skipped']:4d})")
+    # 3. Backup Android app source (full run only)
+    if not only_slug:
+        android_dir = args.workspace / "alchemy-razbor-android"
+        if (android_dir / ".git").is_dir():
+            and_stats = sync_repo(android_dir, args.dest / "alchemy-razbor-android")
+            manifest["android"] = and_stats
+            print(f"[ANDROID] alchemy-razbor-android:     {and_stats['files']:4d} files, {and_stats['sizeMB']:6.1f} MB (copied={and_stats['copied']:4d}, skipped={and_stats['skipped']:4d})")
 
+    # Recompute totals from all entries currently in manifest
+    total_books_mb = sum(float(v.get("sizeMB", 0.0)) for v in manifest["books"].values())
     manifest["totalBooksCount"] = len(manifest["books"])
     manifest["totalSizeMB"] = round(
-        hub_stats["sizeMB"] + total_books_mb + (manifest["android"]["sizeMB"] if manifest["android"] else 0.0),
+        (manifest["hub"]["sizeMB"] if manifest.get("hub") else 0.0)
+        + total_books_mb
+        + (manifest["android"]["sizeMB"] if manifest.get("android") else 0.0),
         2,
     )
 
-    (args.dest / "backup_manifest.json").write_text(
+    manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
     write_restore_guide(args.dest)
 
-    print(f"\nDONE! Backed up {manifest['totalBooksCount']}/{len(books)} books + hub + android -> {args.dest} ({manifest['totalSizeMB']/1024:.2f} GB total)")
+    mode_lbl = f"ONLY {only_slug}" if only_slug else f"{manifest['totalBooksCount']}/{len(books)} books + hub + android"
+    print(f"\nDONE! Backed up {mode_lbl} -> {args.dest} (manifest total: {manifest['totalSizeMB']/1024:.2f} GB, {manifest['totalBooksCount']} books)")
 
     # 4. Also keep companion split-media repos in sync if present
-    for extra_slug in ("pandem-2", "eden-2"):
+    extra_slugs = [f"{only_slug}-2"] if only_slug else ("pandem-2", "eden-2")
+    for extra_slug in extra_slugs:
         extra_dir = args.workspace / extra_slug
         if extra_dir.is_dir() and (extra_dir / ".git").is_dir():
             e_stats = sync_repo(extra_dir, args.dest / extra_slug)
+            if only_slug:
+                only_mirror_slugs.append(extra_slug)
             print(f"[EXTRA]   {extra_slug:36s}: {e_stats['files']:4d} files, {e_stats['sizeMB']:6.1f} MB (copied={e_stats['copied']:4d}, skipped={e_stats['skipped']:4d})")
 
     # 5. Mirror backup to secondary drives (e.g., S:\Archive\Github)
@@ -229,15 +279,14 @@ def main():
             print(f"[MIRROR]  SKIP {mirror} (drive {drive_root} not mounted)")
             continue
         mirror.mkdir(parents=True, exist_ok=True)
-        rc = subprocess.run(
-            ["robocopy", str(args.dest), str(mirror), "/MIR", "/R:2", "/W:2", "/MT:8", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        ).returncode
-        if rc < 8:
-            print(f"[MIRROR]  Synced {args.dest} -> {mirror} (robocopy exit={rc})")
+        if only_slug:
+            for folder_name in only_mirror_slugs:
+                mirror_folder(args.dest / folder_name, mirror / folder_name, folder_name)
+            shutil.copy2(manifest_path, mirror / "backup_manifest.json")
+            if (args.dest / "RESTORE.md").is_file():
+                shutil.copy2(args.dest / "RESTORE.md", mirror / "RESTORE.md")
         else:
-            print(f"[MIRROR]  WARNING: robocopy {mirror} returned error code {rc}", file=sys.stderr)
+            mirror_folder(args.dest, mirror, str(args.dest))
 
     if manifest["missing"]:
         print(f"WARNING: missing local repos: {manifest['missing']}", file=sys.stderr)
