@@ -436,6 +436,18 @@
       "shortsCount": 41,
       "durationText": "51 мин",
       "ready": true
+    },
+    {
+      "id": "bespokoystvo",
+      "title": "Беспокойство",
+      "author": "Аркадий и Борис Стругацкие, 1965",
+      "description": "Визуальный пересказ в два голоса по повести Аркадия и Бориса Стругацких «Беспокойство» («Улитка на склоне — 1», 1965): 12 разделов, 28 кругов вопросов и 522 иллюстрации.",
+      "cover": "https://alchemy-razbor.github.io/bespokoystvo/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/bespokoystvo/",
+      "chaptersCount": 12,
+      "shortsCount": 0,
+      "durationText": "1 ч 10 мин",
+      "ready": true
     }
   ]
 }
