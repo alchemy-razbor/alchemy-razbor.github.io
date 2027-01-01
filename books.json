@@ -424,6 +424,18 @@
       "shortsCount": 35,
       "durationText": "51 мин",
       "ready": true
+    },
+    {
+      "id": "boytsovskiy-klub",
+      "title": "Бойцовский клуб",
+      "author": "Чак Паланик, 1996",
+      "description": "Смешанный видеопересказ романа Чака Паланика (1996) и фильма Дэвида Финчера (1999) по кругам вопросов: 15 разделов, 41 круг и 388 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/boytsovskiy-klub/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/boytsovskiy-klub/",
+      "chaptersCount": 15,
+      "shortsCount": 0,
+      "durationText": "51 мин",
+      "ready": true
     }
   ]
 }
