@@ -473,6 +473,31 @@
       "shortsCount": 41,
       "durationText": "54 min",
       "ready": true
+    },
+    {
+      "id": "anafem",
+      "title": "Анафем",
+      "author": "Нил Стивенсон, 2008",
+      "description": "Философский научно-фантастический роман о монахах-учёных, стенах молчания и цене знания: 14 разделов, 35 кругов вопросов и 526 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/anafem/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/anafem/",
+      "chaptersCount": 14,
+      "shortsCount": 35,
+      "durationText": "1 ч 4 мин",
+      "ready": true
+    },
+    {
+      "id": "anafem-en",
+      "lang": "en",
+      "title": "Anathem",
+      "author": "Neal Stephenson, 2008",
+      "description": "Philosophical sci-fi novel about monastic scholars, walls of silence, and the price of knowledge: 14 chapters, 35 circles of questions, 526 illustrations.",
+      "cover": "https://alchemy-razbor.github.io/anafem-en/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/anafem-en/",
+      "chaptersCount": 14,
+      "shortsCount": 0,
+      "durationText": "1 hr 1 min",
+      "ready": true
     }
   ]
 }
