@@ -448,6 +448,18 @@
       "shortsCount": 28,
       "durationText": "1 ч 10 мин",
       "ready": true
+    },
+    {
+      "id": "sadovnik",
+      "title": "Садовник",
+      "author": "Ежи Косинский, 1971",
+      "description": "Визуальный пересказ в два голоса по роману Ежи Косинского «Садовник» (Being There, 1971): 11 разделов, 34 круга вопросов и 307 иллюстраций.",
+      "cover": "https://alchemy-razbor.github.io/sadovnik/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/sadovnik/",
+      "chaptersCount": 11,
+      "shortsCount": 0,
+      "durationText": "51 мин",
+      "ready": true
     }
   ]
 }
