@@ -157,6 +157,49 @@
       font-weight: 700;
       white-space: nowrap;
     }
+    .lang-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 2px 0;
+    }
+    .lang-bar-count {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .lang-switcher {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 99px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+    .lang-btn {
+      padding: 4px 12px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #14110b;
+    }
+    .lang-empty-state {
+      grid-column: 1 / -1;
+      padding: 28px 18px;
+      text-align: center;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
 
     .books-grid {
       display: grid;
@@ -994,13 +1037,20 @@
   <div id="libraryView" class="app-shell">
     <div id="apkBanner" class="apk-banner" role="region" aria-label="Android-приложение Визор">
       <div class="apk-banner-info">
-        <div class="apk-banner-title">Приложение «Визор» для Android</div>
-        <div class="apk-banner-sub">Фоновый звук при выключенном экране и офлайн-скачивание книг (APK, 3.9 МБ)</div>
+        <div id="apkBannerTitle" class="apk-banner-title">Приложение «Визор» для Android</div>
+        <div id="apkBannerSub" class="apk-banner-sub">Фоновый звук при выключенном экране и офлайн-скачивание книг (APK, 4.1 МБ)</div>
       </div>
-      <a id="btnDownloadApk" class="btn-apk-dl" href="https://alchemy-razbor.github.io/download/vizor-android.apk" download="Vizor-1.0.4.apk">
+      <a id="btnDownloadApk" class="btn-apk-dl" href="https://alchemy-razbor.github.io/download/vizor-android.apk" download="Vizor-1.0.11.apk">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        <span>Скачать APK</span>
+        <span id="apkBannerBtnText">Скачать APK</span>
       </a>
+    </div>
+    <div id="langBar" class="lang-bar">
+      <span id="langBarCount" class="lang-bar-count"></span>
+      <div class="lang-switcher" role="group" aria-label="Language / Язык">
+        <button id="btnLangRu" class="lang-btn active" type="button" data-lang="ru">RU</button>
+        <button id="btnLangEn" class="lang-btn" type="button" data-lang="en">EN</button>
+      </div>
     </div>
     <section id="booksGrid" class="books-grid" aria-label="Список книг"></section>
   </div>
@@ -1842,7 +1892,96 @@
         } catch (_) {}
       }
 
-      // ================= LIBRARY VIEW =================
+      // ================= LIBRARY VIEW & I18N (RU / EN, v7.1) =================
+      let uiLang = 'ru';
+      try {
+        const savedLang = localStorage.getItem('alchemy_lang_v1');
+        if (savedLang === 'en' || savedLang === 'ru') uiLang = savedLang;
+      } catch (_) {}
+
+      const I18N = {
+        ru: {
+          apkTitle: 'Приложение «Визор» для Android',
+          apkSub: 'Фоновый звук при выключенном экране и офлайн-скачивание книг (APK, 4.1 МБ)',
+          apkBtn: 'Скачать APK',
+          books: 'Книги',
+          chapters: 'Главы',
+          continueBtn: 'Продолжить',
+          restartBtn: 'Начать главу сначала',
+          retryBtn: 'Повторить',
+          loadingBook: 'Загрузка книги…',
+          loadingChapters: 'Загрузка глав…',
+          comingSoon: 'Скоро',
+          continueNote: 'Продолжить:',
+          sectionFallback: 'Раздел',
+          otherBooks: 'Другие книги',
+          infoTitle: 'Описание книги',
+          emptyEn: 'Книги на английском языке скоро появятся здесь.',
+          emptyRu: 'Книги не найдены.',
+          watchShort: 'Смотреть Short',
+          openQuestion: 'Открыть вопрос',
+          libTitle: 'Алхимический разбор — Библиотека книг',
+        },
+        en: {
+          apkTitle: 'Vizor App for Android',
+          apkSub: 'Background audio with screen off & offline book downloads (APK, 4.1 MB)',
+          apkBtn: 'Download APK',
+          books: 'Books',
+          chapters: 'Chapters',
+          continueBtn: 'Continue',
+          restartBtn: 'Restart chapter',
+          retryBtn: 'Retry',
+          loadingBook: 'Loading book…',
+          loadingChapters: 'Loading chapters…',
+          comingSoon: 'Soon',
+          continueNote: 'Continue:',
+          sectionFallback: 'Section',
+          otherBooks: 'Other books',
+          infoTitle: 'Book description',
+          emptyEn: 'English interactive books are coming soon. Switch to RU to browse the full catalog.',
+          emptyRu: 'No books found.',
+          watchShort: 'Watch Short',
+          openQuestion: 'Open question',
+          libTitle: 'Alchemy Breakdown — Interactive Book Library',
+        },
+      };
+      const t = (key) => (I18N[uiLang] && I18N[uiLang][key]) || I18N.ru[key] || key;
+
+      function applyUiLanguage() {
+        document.documentElement.lang = uiLang;
+        const bRu = document.getElementById('btnLangRu');
+        const bEn = document.getElementById('btnLangEn');
+        if (bRu) bRu.classList.toggle('active', uiLang === 'ru');
+        if (bEn) bEn.classList.toggle('active', uiLang === 'en');
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+        setTxt('apkBannerTitle', t('apkTitle'));
+        setTxt('apkBannerSub', t('apkSub'));
+        setTxt('apkBannerBtnText', t('apkBtn'));
+        const backSpan = document.querySelector('#btnBackLibrary span');
+        if (backSpan) backSpan.textContent = t('books');
+        const tocSpan = document.querySelector('#btnToc span');
+        if (tocSpan) tocSpan.textContent = t('chapters');
+        setTxt('btnResumeYes', t('continueBtn'));
+        setTxt('btnResumeRestart', t('restartBtn'));
+        setTxt('btnRetryAudio', t('retryBtn'));
+      }
+
+      function setUiLang(lang) {
+        if (lang !== 'ru' && lang !== 'en') return;
+        uiLang = lang;
+        try { localStorage.setItem('alchemy_lang_v1', uiLang); } catch (_) {}
+        applyUiLanguage();
+        if (state.catalog && !libraryView.classList.contains('hidden')) {
+          renderLibrary();
+        }
+      }
+
+      const btnLangRu = document.getElementById('btnLangRu');
+      const btnLangEn = document.getElementById('btnLangEn');
+      if (btnLangRu) btnLangRu.addEventListener('click', () => { haptic('selection'); setUiLang('ru'); });
+      if (btnLangEn) btnLangEn.addEventListener('click', () => { haptic('selection'); setUiLang('en'); });
+      applyUiLanguage();
+
       function pluralRu(n, one, few, many) {
         const abs = Math.abs(Math.trunc(Number(n) || 0));
         const mod100 = abs % 100;
@@ -1851,11 +1990,15 @@
         if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${abs} ${few}`;
         return `${abs} ${many}`;
       }
-      const pluralBooks = (n) => pluralRu(n, 'книга', 'книги', 'книг');
-      const pluralChapters = (n) => pluralRu(n, 'глава', 'главы', 'глав');
-      const pluralSections = (n) => pluralRu(n, 'раздел', 'раздела', 'разделов');
-      const pluralSlides = (n) => pluralRu(n, 'слайд', 'слайда', 'слайдов');
-      const pluralCircles = (n) => pluralRu(n, 'круг', 'круга', 'кругов');
+      const pluralEn = (n, one, many) => {
+        const abs = Math.abs(Math.trunc(Number(n) || 0));
+        return abs === 1 ? `1 ${one}` : `${abs} ${many}`;
+      };
+      const pluralBooks = (n) => uiLang === 'en' ? pluralEn(n, 'book', 'books') : pluralRu(n, 'книга', 'книги', 'книг');
+      const pluralChapters = (n) => uiLang === 'en' ? pluralEn(n, 'chapter', 'chapters') : pluralRu(n, 'глава', 'главы', 'глав');
+      const pluralSections = (n) => uiLang === 'en' ? pluralEn(n, 'section', 'sections') : pluralRu(n, 'раздел', 'раздела', 'разделов');
+      const pluralSlides = (n) => uiLang === 'en' ? pluralEn(n, 'slide', 'slides') : pluralRu(n, 'слайд', 'слайда', 'слайдов');
+      const pluralCircles = (n) => uiLang === 'en' ? pluralEn(n, 'circle', 'circles') : pluralRu(n, 'круг', 'круга', 'кругов');
       const pluralShorts = (n) => {
         const abs = Math.abs(Math.trunc(Number(n) || 0));
         return abs === 1 ? '1 Short' : `${abs} Shorts`;
@@ -1907,13 +2050,22 @@
 
       function renderLibrary() {
         if (!state.catalog) return;
-        if (elLibraryTitle) elLibraryTitle.textContent = state.catalog.libraryTitle || 'Алхимический разбор';
-        if (elLibrarySubtitle) elLibrarySubtitle.textContent = state.catalog.librarySubtitle || 'Интерактивные пересказы и анализ книг';
-        const books = state.catalog.books || [];
+        applyUiLanguage();
+        if (elLibraryTitle) elLibraryTitle.textContent = state.catalog.libraryTitle || (uiLang === 'en' ? 'Alchemy Breakdown' : 'Алхимический разбор');
+        if (elLibrarySubtitle) elLibrarySubtitle.textContent = state.catalog.librarySubtitle || (uiLang === 'en' ? 'Interactive book summaries & analysis' : 'Интерактивные пересказы и анализ книг');
+        const allBooks = state.catalog.books || [];
+        const books = allBooks.filter((b) => (b.lang || 'ru') === uiLang);
         const readyCount = books.filter((b) => b.ready !== false).length;
         if (elLibraryCountPill) elLibraryCountPill.textContent = pluralBooks(readyCount);
+        const elLangBarCount = document.getElementById('langBarCount');
+        if (elLangBarCount) elLangBarCount.textContent = pluralBooks(readyCount);
 
-        // Group books by author (Surname first) and sort alphabetically in Russian
+        if (!books.length) {
+          elBooksGrid.innerHTML = `<div class="lang-empty-state">${uiLang === 'en' ? t('emptyEn') : t('emptyRu')}</div>`;
+          return;
+        }
+
+        // Group books by author (Surname first) and sort alphabetically
         const groups = [];
         const groupMap = new Map();
         books.forEach((book) => {
@@ -1926,10 +2078,10 @@
           groupMap.get(authorName).books.push(book);
         });
         groups.sort((a, b) => {
-          const aPinned = a.author === 'Мультфильмы' ? 0 : 1;
-          const bPinned = b.author === 'Мультфильмы' ? 0 : 1;
+          const aPinned = (a.author === 'Мультфильмы' || a.author === 'Animated Films') ? 0 : 1;
+          const bPinned = (b.author === 'Мультфильмы' || b.author === 'Animated Films') ? 0 : 1;
           if (aPinned !== bPinned) return aPinned - bPinned;
-          return a.author.localeCompare(b.author, 'ru', { sensitivity: 'base' });
+          return a.author.localeCompare(b.author, uiLang, { sensitivity: 'base' });
         });
 
         const collapsedSet = loadCollapsedAuthors();
@@ -2142,6 +2294,13 @@
           return;
         }
         state.activeBookEntry = book;
+        if (book.lang === 'en' && uiLang !== 'en') {
+          uiLang = 'en';
+          applyUiLanguage();
+        } else if ((!book.lang || book.lang === 'ru') && uiLang !== 'ru') {
+          uiLang = 'ru';
+          applyUiLanguage();
+        }
         state.bookBaseUrl = book.baseUrl.endsWith('/') ? book.baseUrl : (book.baseUrl + '/');
         state.preloadedSrcs.clear();
         clearAudioBlobCache();
@@ -2150,13 +2309,13 @@
         elAudioErrorBanner.classList.remove('visible');
         slideLayerA.classList.remove('active');
         slideLayerB.classList.remove('active');
-        stagePlaceholderText.textContent = 'Загрузка книги…';
+        stagePlaceholderText.textContent = t('loadingBook');
         stagePlaceholder.classList.remove('hidden');
 
         libraryView.classList.add('hidden');
         playerView.classList.remove('hidden');
         elBookTitle.textContent = book.title;
-        elChapterSubtitle.textContent = 'Загрузка глав…';
+        elChapterSubtitle.textContent = t('loadingChapters');
         syncTelegramNativeBars();
 
         try {
@@ -2692,7 +2851,7 @@
         elQBadge.textContent = `Вопрос${codePart}${viewedPart}`;
         elQCardTitle.textContent = q.question;
         elQCardAnchor.textContent = q.anchor ? `«${q.anchor}…»` : '';
-        btnOpenShortLabel.textContent = (q.shortDeck || q.shortSrc || q.youtubeId) ? 'Смотреть Short' : 'Открыть вопрос';
+        btnOpenShortLabel.textContent = (q.shortDeck || q.shortSrc || q.youtubeId) ? t('watchShort') : t('openQuestion');
         elQCountdownBar.style.width = '100%';
         elQTimerLabel.textContent = `Скроется через ${durSec} с`;
 
