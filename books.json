@@ -460,6 +460,19 @@
       "shortsCount": 0,
       "durationText": "51 мин",
       "ready": true
+    },
+    {
+      "id": "boytsovskiy-klub-en",
+      "lang": "en",
+      "title": "Fight Club",
+      "author": "Chuck Palahniuk, 1996",
+      "description": "Interactive two-voice breakdown of Chuck Palahniuk's Fight Club (1996) and David Fincher's film (1999): 15 chapters, 41 circles of questions, and 388 illustrations.",
+      "cover": "https://alchemy-razbor.github.io/boytsovskiy-klub-en/og-cover.jpg",
+      "baseUrl": "https://alchemy-razbor.github.io/boytsovskiy-klub-en/",
+      "chaptersCount": 15,
+      "shortsCount": 41,
+      "durationText": "54 min",
+      "ready": true
     }
   ]
 }
